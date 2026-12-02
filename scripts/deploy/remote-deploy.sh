@@ -94,7 +94,7 @@ fi
 bash scripts/deploy/install-brand-logos.sh backup
 
 log "construindo e subindo os serviços"
-docker compose -f "$COMPOSE_FILE" up -d --build --remove-orphans
+BUILD_REF="$(git rev-parse HEAD)" docker compose -f "$COMPOSE_FILE" up -d --build --remove-orphans
 
 # ---------------------------------------------------------------------------
 # 4. Verificação

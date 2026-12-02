@@ -45,6 +45,8 @@ services:
       dockerfile: Dockerfile
     image: hopedesk-api:latest
     container_name: hopedesk-api
+    labels:
+      org.opencontainers.image.revision: ${BUILD_REF:-}
     restart: unless-stopped
     env_file:
       - .env
