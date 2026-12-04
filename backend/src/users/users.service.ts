@@ -6,7 +6,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { UserRole } from '../common/domain/legacy-enums';
 import { AuthenticatedUser } from '../auth/auth.types';
+import { activeCompanyId } from '../common/domain/company-scope';
 import { PasswordService } from '../auth/password/password.service';
 import { TokenService } from '../auth/token.service';
 import { AuditService } from '../audit/audit.service';
@@ -31,6 +33,7 @@ const USER_SELECT = {
   role: true,
   isSuperuser: true,
   mustChangePassword: true,
+  companyId: true,
 } satisfies Prisma.UserSelect;
 
 @Injectable()
@@ -97,6 +100,7 @@ export class UsersService {
     }
 
     await this.assertEmailAvailable(dto.email);
+    const companyId = resolveUserCompany(dto.role, dto.companyId);
 
     const passwordHash = await this.passwordService.hash(dto.password);
 
@@ -110,6 +114,7 @@ export class UsersService {
           role: dto.role,
           isSuperuser: dto.isSuperuser ?? false,
           mustChangePassword: dto.mustChangePassword ?? false,
+          companyId,
         },
         select: USER_SELECT,
       });
@@ -164,13 +169,23 @@ export class UsersService {
       await this.assertEmailAvailable(dto.email);
     }
 
-    const data: Prisma.UserUpdateInput = {};
+    const data: Prisma.UserUncheckedUpdateInput = {};
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.email !== undefined) data.email = dto.email;
     if (dto.role !== undefined) data.role = dto.role;
     if (dto.isSuperuser !== undefined) data.isSuperuser = dto.isSuperuser;
     if (dto.mustChangePassword !== undefined) {
       data.mustChangePassword = dto.mustChangePassword;
+    }
+    if (dto.role !== undefined || dto.companyId !== undefined) {
+      const companyId = resolveUserCompany(
+        dto.role ?? (target.role as UserRole),
+        dto.companyId !== undefined ? dto.companyId : target.companyId,
+      );
+      // Coluna, e não relação (`connect`/`disconnect`): o Prisma gravaria a
+      // relação num UPDATE separado, e o CHECK de papel × empresa falharia no
+      // meio do caminho.
+      data.companyId = companyId;
     }
 
     if (dto.password !== undefined) {
@@ -191,10 +206,12 @@ export class UsersService {
       throw this.translateUniqueViolation(error);
     }
 
-    // Mudança de senha, papel ou privilégio invalida os tokens já emitidos.
+    // Mudança de senha, papel, empresa ou privilégio invalida os tokens já
+    // emitidos (a empresa do cliente viaja no token).
     const invalidatesSessions =
       dto.password !== undefined ||
       dto.role !== undefined ||
+      dto.companyId !== undefined ||
       dto.isSuperuser !== undefined ||
       dto.mustChangePassword === true;
 
@@ -235,7 +252,7 @@ export class UsersService {
     // A lista vai como texto: o `sanitize` colapsa arrays em "[n itens]" para
     // impedir que um segredo escape aninhado, e aqui isso apagaria a informação.
     const changedFields = (
-      ['name', 'email', 'password', 'mustChangePassword'] as const
+      ['name', 'email', 'password', 'mustChangePassword', 'companyId'] as const
     ).filter((field) => dto[field] !== undefined);
 
     if (changedFields.length > 0) {
@@ -304,10 +321,10 @@ export class UsersService {
     });
   }
 
-  /** Lista clientes para criação de chamado por técnico. */
-  async listClients(): Promise<UserResponse[]> {
+  /** Clientes da empresa ativa, para criação de chamado por técnico. */
+  async listClients(actor: AuthenticatedUser): Promise<UserResponse[]> {
     return this.prisma.user.findMany({
-      where: { role: 'client' },
+      where: { role: 'client', companyId: activeCompanyId(actor) },
       select: USER_SELECT,
       orderBy: [{ name: 'asc' }],
     });
@@ -344,4 +361,16 @@ export class UsersService {
     }
     return error;
   }
+}
+
+/** Cliente precisa de empresa; técnico atende todas e não pertence a nenhuma. */
+function resolveUserCompany(
+  role: UserRole,
+  companyId: number | null | undefined,
+): number | null {
+  if (role !== 'client') return null;
+  if (!companyId) {
+    throw new BadRequestException('Informe a empresa do cliente.');
+  }
+  return companyId;
 }

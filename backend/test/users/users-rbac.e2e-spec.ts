@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { PasswordService } from '../../src/auth/password/password.service';
 import { API, createTestHarness } from '../app-harness';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 /**
  * Fase 02 — RBAC e proteção contra IDOR na gestão de usuários.
@@ -49,6 +49,7 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
           email: 'cliente@example.com',
           passwordHash,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       }),
       prisma.user.create({
@@ -209,6 +210,7 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
           email: 'novo@example.com',
           password: 'Senha@456',
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         })
         .expect(201);
 
@@ -235,6 +237,7 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
           email: 'cliente@example.com',
           password: 'Senha@456',
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         })
         .expect(409);
     });
@@ -248,6 +251,7 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
           email: '  MAIUSCULO@Example.COM ',
           password: 'Senha@456',
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         })
         .expect(201);
 
@@ -269,6 +273,7 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
           email: 'valido@example.com',
           password: 'Senha@456',
           role: 'client',
+          companyId: TEST_COMPANY_ID,
           ...override,
         })
         .expect(400);
@@ -400,7 +405,7 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
       await request(app.getHttpServer())
         .patch(`${API}/users/${technicianId}`)
         .set('Authorization', `Bearer ${technicianToken}`)
-        .send({ role: 'client' })
+        .send({ role: 'client', companyId: TEST_COMPANY_ID })
         .expect(400);
     });
   });
@@ -481,7 +486,12 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
 
     it('recusa excluir usuário com chamados como cliente', async () => {
       await prisma.ticket.create({
-        data: { title: 'Chamado', description: 'Descrição', clientId },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Chamado',
+          description: 'Descrição',
+          clientId,
+        },
       });
 
       const response = await request(app.getHttpServer())
@@ -495,6 +505,7 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
     it('recusa excluir usuário com chamados como técnico', async () => {
       await prisma.ticket.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           title: 'Chamado',
           description: 'Descrição',
           clientId,
@@ -510,7 +521,12 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
 
     it('recusa excluir usuário com atividades vinculadas', async () => {
       const ticket = await prisma.ticket.create({
-        data: { title: 'Chamado', description: 'Descrição', clientId },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Chamado',
+          description: 'Descrição',
+          clientId,
+        },
       });
       await prisma.activity.create({
         data: {
@@ -537,6 +553,7 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
           email: 'descartavel@example.com',
           password: 'Senha@456',
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         })
         .expect(201);
 
@@ -557,6 +574,7 @@ describe('Usuários — RBAC e IDOR (Fase 02)', () => {
           email: 'descartavel@example.com',
           password: 'Senha@456',
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         })
         .expect(201);
 

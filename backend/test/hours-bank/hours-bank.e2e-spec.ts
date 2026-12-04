@@ -4,7 +4,7 @@ import request from 'supertest';
 import { PasswordService } from '../../src/auth/password/password.service';
 import { parseWallClockInput } from '../../src/common/time/legacy-clock';
 import { API, createTestHarness } from '../app-harness';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 /**
  * Fase 06 — banco de horas contra banco real.
@@ -51,6 +51,7 @@ describe('Banco de horas (Fase 06)', () => {
           email: 'clientea@example.com',
           passwordHash,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       }),
       prisma.user.create({
@@ -59,6 +60,7 @@ describe('Banco de horas (Fase 06)', () => {
           email: 'clienteb@example.com',
           passwordHash,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       }),
       prisma.user.create({
@@ -85,15 +87,16 @@ describe('Banco de horas (Fase 06)', () => {
     technicianId = technician.id;
 
     const systemModule = await prisma.systemModule.create({
-      data: { name: 'Financeiro' },
+      data: { companyId: TEST_COMPANY_ID, name: 'Financeiro' },
     });
     moduleId = systemModule.id;
 
-    await prisma.systemParameter.createMany({
-      data: [
-        { key: 'monthly_hours_allowance', value: '16.00' },
-        { key: 'hours_bank_closing_date', value: '2026-01-01' },
-      ],
+    await prisma.company.update({
+      where: { id: TEST_COMPANY_ID },
+      data: {
+        monthlyHoursAllowance: '16.00',
+        hoursBankClosingDate: new Date('2026-01-01'),
+      },
     });
 
     [clientAToken, clientBToken, technicianToken, superuserToken] = await Promise.all([
@@ -119,6 +122,7 @@ describe('Banco de horas (Fase 06)', () => {
   ) {
     const ticket = await prisma.ticket.create({
       data: {
+        companyId: TEST_COMPANY_ID,
         title: 'Chamado',
         description: 'Descrição',
         clientId,
@@ -158,14 +162,13 @@ describe('Banco de horas (Fase 06)', () => {
       expect(response.body.monthlyBreakdown).toEqual([]);
     });
 
-    it('lê a franquia e a data de fechamento dos parâmetros', async () => {
-      await prisma.systemParameter.update({
-        where: { key: 'monthly_hours_allowance' },
-        data: { value: '8,5' },
-      });
-      await prisma.systemParameter.update({
-        where: { key: 'hours_bank_closing_date' },
-        data: { value: '2026-03-01' },
+    it('lê a franquia e a data de fechamento da empresa ativa', async () => {
+      await prisma.company.update({
+        where: { id: TEST_COMPANY_ID },
+        data: {
+          monthlyHoursAllowance: '8.5',
+          hoursBankClosingDate: new Date('2026-03-01'),
+        },
       });
 
       const response = await request(app.getHttpServer())
@@ -180,8 +183,14 @@ describe('Banco de horas (Fase 06)', () => {
       expect(response.body.cycleEndLabel).toBe('01/09/2026');
     });
 
-    it('usa os defaults do legado quando os parâmetros não existem', async () => {
-      await prisma.systemParameter.deleteMany({});
+    it('usa os defaults do legado na empresa recém-criada', async () => {
+      await prisma.company.update({
+        where: { id: TEST_COMPANY_ID },
+        data: {
+          monthlyHoursAllowance: '16',
+          hoursBankClosingDate: new Date('2000-01-01'),
+        },
+      });
 
       const response = await request(app.getHttpServer())
         .get(`${API}/hours-bank?reference=${REFERENCE}`)
@@ -239,7 +248,12 @@ describe('Banco de horas (Fase 06)', () => {
         { startedAt: '2026-03-03T08:00', endedAt: '2026-03-03T18:00' },
       ]);
       await prisma.paymentRecord.create({
-        data: { paidAt: new Date(Date.UTC(2026, 2, 10)), amount: 500, paidHours: 2 },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          paidAt: new Date(Date.UTC(2026, 2, 10)),
+          amount: 500,
+          paidHours: 2,
+        },
       });
 
       const response = await request(app.getHttpServer())
@@ -258,7 +272,12 @@ describe('Banco de horas (Fase 06)', () => {
         { startedAt: '2026-03-03T08:00', endedAt: '2026-03-03T18:00' },
       ]);
       await prisma.paymentRecord.create({
-        data: { paidAt: new Date(Date.UTC(2026, 2, 10)), amount: 0, paidHours: 100 },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          paidAt: new Date(Date.UTC(2026, 2, 10)),
+          amount: 0,
+          paidHours: 100,
+        },
       });
 
       const response = await request(app.getHttpServer())
@@ -270,9 +289,9 @@ describe('Banco de horas (Fase 06)', () => {
     });
 
     it('ignora pagamento fora do ciclo', async () => {
-      await prisma.systemParameter.update({
-        where: { key: 'hours_bank_closing_date' },
-        data: { value: '2026-03-01' },
+      await prisma.company.update({
+        where: { id: TEST_COMPANY_ID },
+        data: { hoursBankClosingDate: new Date('2026-03-01') },
       });
       await seedTicketWithActivities(clientAId, [
         { startedAt: '2026-03-02T08:00', endedAt: '2026-03-02T18:00' },
@@ -281,9 +300,19 @@ describe('Banco de horas (Fase 06)', () => {
       await prisma.paymentRecord.createMany({
         data: [
           // Antes do ciclo: ignorado.
-          { paidAt: new Date(Date.UTC(2026, 1, 20)), amount: 0, paidHours: 5 },
+          {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 1, 20)),
+            amount: 0,
+            paidHours: 5,
+          },
           // Dentro do ciclo.
-          { paidAt: new Date(Date.UTC(2026, 2, 10)), amount: 0, paidHours: 1 },
+          {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 2, 10)),
+            amount: 0,
+            paidHours: 1,
+          },
         ],
       });
 
@@ -303,8 +332,18 @@ describe('Banco de horas (Fase 06)', () => {
       ]);
       await prisma.paymentRecord.createMany({
         data: [
-          { paidAt: new Date(Date.UTC(2026, 2, 5)), amount: 0, paidHours: '0.10' },
-          { paidAt: new Date(Date.UTC(2026, 2, 6)), amount: 0, paidHours: '0.20' },
+          {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 2, 5)),
+            amount: 0,
+            paidHours: '0.10',
+          },
+          {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 2, 6)),
+            amount: 0,
+            paidHours: '0.20',
+          },
         ],
       });
 
@@ -386,9 +425,9 @@ describe('Banco de horas (Fase 06)', () => {
     });
 
     it('atividade totalmente anterior ao ciclo é ignorada', async () => {
-      await prisma.systemParameter.update({
-        where: { key: 'hours_bank_closing_date' },
-        data: { value: '2026-03-01' },
+      await prisma.company.update({
+        where: { id: TEST_COMPANY_ID },
+        data: { hoursBankClosingDate: new Date('2026-03-01') },
       });
       await seedTicketWithActivities(clientAId, [
         { startedAt: '2026-01-10T08:00', endedAt: '2026-01-10T20:00' },
@@ -471,10 +510,25 @@ describe('Banco de horas (Fase 06)', () => {
     it('horas pagas do mês usam limite superior EXCLUSIVO', async () => {
       await prisma.paymentRecord.createMany({
         data: [
-          { paidAt: new Date(Date.UTC(2026, 2, 1)), amount: 0, paidHours: 1 },
-          { paidAt: new Date(Date.UTC(2026, 2, 31)), amount: 0, paidHours: 2 },
+          {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 2, 1)),
+            amount: 0,
+            paidHours: 1,
+          },
+          {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 2, 31)),
+            amount: 0,
+            paidHours: 2,
+          },
           // 1º de abril: fora do mês de março.
-          { paidAt: new Date(Date.UTC(2026, 3, 1)), amount: 0, paidHours: 4 },
+          {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 3, 1)),
+            amount: 0,
+            paidHours: 4,
+          },
         ],
       });
 

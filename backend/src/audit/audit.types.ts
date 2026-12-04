@@ -32,6 +32,9 @@ export const AUDIT_ACTIONS = {
   MODULE_TOGGLED: 'system_module.toggled',
   MODULE_DELETED: 'system_module.deleted',
   PARAMETERS_UPDATED: 'parameters.updated',
+  COMPANY_CREATED: 'company.created',
+  COMPANY_UPDATED: 'company.updated',
+  COMPANY_DELETED: 'company.deleted',
 
   // Dinheiro
   PAYMENT_CREATED: 'payment.created',

@@ -44,6 +44,8 @@ export interface Ticket {
   statusLabel: string
   /** Instante UTC, ISO 8601 — diferente das atividades, que são hora de parede. */
   createdAt: string
+  /** Empresa do chamado (a do cliente). */
+  companyId: number
   client: TicketParty
   technician: TicketParty | null
   systemModule: TicketModule | null

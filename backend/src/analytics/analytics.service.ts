@@ -12,6 +12,7 @@ import {
 } from '../common/time/legacy-clock';
 import { HoursBankService } from '../hours-bank/hours-bank.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ticketScope } from '../common/domain/company-scope';
 import {
   ANALYTICS_STATUS_META,
   AnalyticsActivityRow,
@@ -261,7 +262,7 @@ export class AnalyticsService {
   // -------------------------------------------------------------------------
 
   private scopedTicketWhere(user: AuthenticatedUser): Prisma.TicketWhereInput {
-    return user.role === 'client' ? { clientId: user.id } : {};
+    return ticketScope(user);
   }
 
   /**
@@ -393,7 +394,7 @@ export class AnalyticsService {
       where: {
         endedAt: { gt: periodStart },
         startedAt: { lt: periodEnd },
-        ...(user.role === 'client' ? { ticket: { clientId: user.id } } : {}),
+        ticket: ticketScope(user),
       },
       select: {
         ticketId: true,
@@ -481,7 +482,7 @@ export class AnalyticsService {
         where: {
           endedAt: { gt: trendStart },
           startedAt: { lt: periodEnd },
-          ...(user.role === 'client' ? { ticket: { clientId: user.id } } : {}),
+          ticket: ticketScope(user),
         },
         select: { startedAt: true, endedAt: true },
       }),

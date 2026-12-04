@@ -6,6 +6,7 @@ import { ActivitiesModule } from './activities/activities.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
+import { CompaniesModule } from './companies/companies.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { DomainEventsModule } from './common/events/domain-events.module';
 import { RolesGuard } from './common/guards/roles.guard';
@@ -39,6 +40,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     HealthModule,
     UsersModule,
+    CompaniesModule,
     SystemModulesModule,
     ParametersModule,
     PaymentsModule,

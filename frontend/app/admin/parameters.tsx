@@ -8,7 +8,6 @@ import Button from '../../src/components/Button'
 import Card from '../../src/components/Card'
 import ColorField from '../../src/components/ColorField'
 import ConfirmationDialog from '../../src/components/ConfirmationDialog'
-import DateField from '../../src/components/DateField'
 import EmptyState from '../../src/components/EmptyState'
 import ErrorState from '../../src/components/ErrorState'
 import Input from '../../src/components/Input'
@@ -18,7 +17,6 @@ import { useToast } from '../../src/components/Toast'
 import type { SelectedImage } from '../../src/components/image-file.types'
 import { useAuth } from '../../src/context/AuthProvider'
 import { isHexColor } from '../../src/domain/color'
-import { validateDecimalInput } from '../../src/domain/decimal-input'
 import {
   useCompanyParameters,
   useRemoveCompanyLogo,
@@ -28,7 +26,6 @@ import {
 import { refreshCompanyLogo } from '../../src/hooks/useCompanyLogo'
 import { useRefreshHeaderTitle } from '../../src/hooks/useHeaderTitle'
 import AppShell from '../../src/layout/AppShell'
-import { useBreakpoint } from '../../src/layout/useBreakpoint'
 import { useTheme } from '../../src/theme/ThemeContext'
 
 type LogoVariant = 'light' | 'dark' | 'report'
@@ -79,7 +76,6 @@ export default function AdminParameters() {
   const theme = useTheme()
   const toast = useToast()
   const { isSuperuser } = useAuth()
-  const { isMobile } = useBreakpoint()
 
   const refreshHeaderTitle = useRefreshHeaderTitle()
   const parameters = useCompanyParameters(isSuperuser)
@@ -106,9 +102,6 @@ export default function AdminParameters() {
   const [colors, setColors] = useState<BrandColors>(CORES_VAZIAS)
   const [companyName, setCompanyName] = useState('')
   const [companyAddress, setCompanyAddress] = useState('')
-  const [monthlyHoursAllowance, setMonthlyHoursAllowance] = useState('')
-  const [activityHourlyRate, setActivityHourlyRate] = useState('')
-  const [hoursBankClosingDate, setHoursBankClosingDate] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const loaded = parameters.data !== undefined
@@ -125,9 +118,6 @@ export default function AdminParameters() {
     })
     setCompanyName(data.companyName)
     setCompanyAddress(data.companyAddress)
-    setMonthlyHoursAllowance(data.monthlyHoursAllowance)
-    setActivityHourlyRate(data.activityHourlyRate)
-    setHoursBankClosingDate(data.hoursBankClosingDate)
     // `companyLogo` é o arquivo gravado (vazio = sem logo); é ele quem diz se a
     // prévia mostra a imagem ou o "sem logo".
     setLogoUrls({
@@ -143,7 +133,7 @@ export default function AdminParameters() {
         <Card>
           <EmptyState
             title="Sem permissão"
-            description="Os parâmetros da empresa são restritos a superusuários."
+            description="Os parâmetros gerais são restritos a superusuários."
           />
         </Card>
       </AppShell>
@@ -152,19 +142,6 @@ export default function AdminParameters() {
 
   async function handleSave() {
     if (updateParameters.isPending) return
-
-    // Mesma ambiguidade do valor de pagamento: "1.500" viraria 1,5 de franquia.
-    const allowanceCheck = validateDecimalInput(monthlyHoursAllowance, 'a franquia mensal')
-    if (!allowanceCheck.ok) {
-      setError(allowanceCheck.error)
-      return
-    }
-
-    const hourlyRateCheck = validateDecimalInput(activityHourlyRate, 'o valor da hora')
-    if (!hourlyRateCheck.ok) {
-      setError(hourlyRateCheck.error)
-      return
-    }
 
     // Cor pela metade não pode chegar à API: ela responde 400 e a mensagem
     // genérica não diria QUAL das cinco está incompleta.
@@ -182,9 +159,6 @@ export default function AdminParameters() {
         headerTitle: headerTitle.trim(),
         companyName: companyName.trim(),
         companyAddress: companyAddress.trim(),
-        monthlyHoursAllowance: monthlyHoursAllowance.trim(),
-        activityHourlyRate: activityHourlyRate.trim(),
-        hoursBankClosingDate,
       })
       // O cabeçalho lê a marca por uma consulta própria; sem invalidá-la, quem
       // acabou de trocar o título continuaria vendo o antigo ao lado da logo.
@@ -263,7 +237,7 @@ export default function AdminParameters() {
 
   if (!parameters.data) {
     return (
-      <AppShell title="Parâmetros da empresa">
+      <AppShell title="Parâmetros gerais">
         <Card>
           <Skeleton height={140} radius={12} />
         </Card>
@@ -272,10 +246,14 @@ export default function AdminParameters() {
   }
 
   return (
-    <AppShell title="Parâmetros da empresa">
+    <AppShell title="Parâmetros gerais">
       <Card>
         <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
           Cabeçalho dos relatórios
+        </Text>
+        <Text style={[styles.hint, styles.sectionHint, { color: theme.textSecondary }]}>
+          Quem emite os relatórios. A empresa atendida sai em linha própria, e franquia, valor da
+          hora e fechamento ficam em Empresas.
         </Text>
         <Input
           label="Nome da empresa"
@@ -370,39 +348,6 @@ export default function AdminParameters() {
             disabled={updateParameters.isPending}
           />
         ))}
-      </Card>
-
-      <Card>
-        <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Banco de horas</Text>
-        <View style={[styles.billingFields, isMobile && styles.billingFieldsMobile]}>
-          <View style={!isMobile ? styles.billingField : undefined}>
-            <Input
-              label="Franquia mensal (h)"
-              value={monthlyHoursAllowance}
-              onChangeText={setMonthlyHoursAllowance}
-              keyboardType="numeric"
-              hint="Horas incluídas por mês. Aceita vírgula decimal."
-              disabled={updateParameters.isPending}
-            />
-          </View>
-          <View style={!isMobile ? styles.billingField : undefined}>
-            <Input
-              label="Valor da hora (R$)"
-              value={activityHourlyRate}
-              onChangeText={setActivityHourlyRate}
-              keyboardType="numeric"
-              hint="Usado no total devido do relatório de atividades."
-              disabled={updateParameters.isPending}
-            />
-          </View>
-        </View>
-        <DateField
-          label="Data de fechamento"
-          value={hoursBankClosingDate}
-          onChange={setHoursBankClosingDate}
-          hint="Define o início do ciclo semestral do banco de horas."
-          disabled={updateParameters.isPending}
-        />
 
         {error && (
           <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>
@@ -449,9 +394,6 @@ const styles = StyleSheet.create({
   subsectionTitle: { fontSize: 14, fontWeight: '700', marginBottom: 12 },
   hint: { fontSize: 13, marginTop: 10 },
   logoDivider: { height: 1, marginVertical: 18 },
-  billingFields: { flexDirection: 'row', gap: 16 },
-  billingFieldsMobile: { flexDirection: 'column', gap: 0 },
-  billingField: { flex: 1, minWidth: 0 },
   error: { fontSize: 13, fontWeight: '600', marginBottom: 10 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end' },
 })

@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import ErrorBoundary from '../src/components/ErrorBoundary'
 import { ToastProvider } from '../src/components/Toast'
 import { AuthProvider, useAuth } from '../src/context/AuthProvider'
+import { CompanyProvider, useCompany } from '../src/context/CompanyProvider'
 import { resolveRedirect } from '../src/navigation/route-gate'
 import { QueryProvider } from '../src/providers/QueryProvider'
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext'
@@ -30,7 +31,11 @@ import { ThemeProvider, useTheme } from '../src/theme/ThemeContext'
  * login antes de a sessão do disco ser lida.
  */
 function RouteGate() {
-  const { isLoading, user, mustChangePassword } = useAuth()
+  const { isLoading: authLoading, user, mustChangePassword } = useAuth()
+  const company = useCompany()
+  // O técnico só vê as telas depois de saber a empresa ativa: antes disso as
+  // consultas sairiam sem empresa (a API recusa) e a tela piscaria um erro.
+  const isLoading = authLoading || (user !== null && !company.isReady)
   const segments = useSegments()
   const theme = useTheme()
 
@@ -68,10 +73,12 @@ export default function RootLayout() {
         <ThemeProvider>
           <QueryProvider>
             <AuthProvider>
-              <ToastProvider>
-                <RouteGate />
-                <StatusBar style="auto" />
-              </ToastProvider>
+              <CompanyProvider>
+                <ToastProvider>
+                  <RouteGate />
+                  <StatusBar style="auto" />
+                </ToastProvider>
+              </CompanyProvider>
             </AuthProvider>
           </QueryProvider>
         </ThemeProvider>

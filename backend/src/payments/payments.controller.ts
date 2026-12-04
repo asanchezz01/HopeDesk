@@ -11,6 +11,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { AuthenticatedUser } from '../auth/auth.types';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequiresSuperuser } from '../common/decorators/superuser.decorator';
 import {
   CreatePaymentDto,
@@ -39,8 +41,11 @@ export class PaymentsController {
       'Os totais referem-se ao período inteiro, não apenas à página.',
   })
   @ApiOkResponse({ type: PaginatedPaymentsResponse })
-  list(@Query() query: ListPaymentsQueryDto): Promise<PaginatedPaymentsResponse> {
-    return this.paymentsService.list(query);
+  list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListPaymentsQueryDto,
+  ): Promise<PaginatedPaymentsResponse> {
+    return this.paymentsService.list(user, query);
   }
 
   @Get(':id')
@@ -56,8 +61,11 @@ export class PaymentsController {
     description: 'Valor e horas aceitam vírgula decimal e não podem ser negativos.',
   })
   @ApiOkResponse({ type: PaymentResponse })
-  create(@Body() dto: CreatePaymentDto): Promise<PaymentResponse> {
-    return this.paymentsService.create(dto);
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreatePaymentDto,
+  ): Promise<PaymentResponse> {
+    return this.paymentsService.create(user, dto);
   }
 
   @Delete(':id')

@@ -10,7 +10,7 @@ import { DomainEventsService } from '../../src/common/events/domain-events.servi
 import { parseWallClockInput } from '../../src/common/time/legacy-clock';
 import { MailerService } from '../../src/notifications/mailer.service';
 import { API, createTestHarness } from '../app-harness';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 /**
  * Fase 05 — atividades e conflitos de horário.
@@ -64,6 +64,7 @@ describe('Atividades (Fase 05)', () => {
           email: 'ca@example.com',
           passwordHash,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       }),
       prisma.user.create({
@@ -72,6 +73,7 @@ describe('Atividades (Fase 05)', () => {
           email: 'cb@example.com',
           passwordHash,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       }),
       prisma.user.create({
@@ -108,13 +110,14 @@ describe('Atividades (Fase 05)', () => {
     superuserId = superuser.id;
 
     const systemModule = await prisma.systemModule.create({
-      data: { name: 'Financeiro' },
+      data: { companyId: TEST_COMPANY_ID, name: 'Financeiro' },
     });
     moduleId = systemModule.id;
 
     const [ticket, otherTicket] = await Promise.all([
       prisma.ticket.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           title: 'Chamado do Cliente A',
           description: 'Descrição',
           clientId: clientAId,
@@ -123,6 +126,7 @@ describe('Atividades (Fase 05)', () => {
       }),
       prisma.ticket.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           title: 'Chamado do Cliente B',
           description: 'Descrição',
           clientId: clientBId,
@@ -907,11 +911,12 @@ describe('Atividades (Fase 05)', () => {
     });
 
     it('as horas criadas aparecem no banco de horas', async () => {
-      await prisma.systemParameter.createMany({
-        data: [
-          { key: 'monthly_hours_allowance', value: '1.00' },
-          { key: 'hours_bank_closing_date', value: '2026-01-01' },
-        ],
+      await prisma.company.update({
+        where: { id: TEST_COMPANY_ID },
+        data: {
+          monthlyHoursAllowance: '1.00',
+          hoursBankClosingDate: new Date('2026-01-01'),
+        },
       });
 
       await request(app.getHttpServer())

@@ -34,6 +34,8 @@ export interface ApiUser {
   role: UserRole
   isSuperuser: boolean
   mustChangePassword: boolean
+  /** Empresa do cliente; `null` para técnico. Vem na listagem de usuários. */
+  companyId?: number | null
 }
 
 export interface TokenPair {
@@ -402,9 +404,24 @@ function filenameFrom(header: string | null): string | null {
   return bare ? bare[1].trim() : null
 }
 
+/**
+ * Empresa ativa do técnico, enviada em toda requisição autenticada. A API a
+ * ignora para cliente (a empresa dele vem do token). Uma requisição pode
+ * informar a sua própria, no cabeçalho, e ela prevalece.
+ */
+export const COMPANY_HEADER = 'X-Company-Id'
+let activeCompanyId: number | null = null
+
+export function setActiveCompanyId(id: number | null): void {
+  activeCompanyId = id
+}
+
 function withAuth(headers: HeadersInit | undefined, session: StoredSession | null): Headers {
   const result = new Headers(headers)
   if (session?.accessToken) result.set('Authorization', `Bearer ${session.accessToken}`)
+  if (session?.accessToken && activeCompanyId !== null && !result.has(COMPANY_HEADER)) {
+    result.set(COMPANY_HEADER, String(activeCompanyId))
+  }
   return result
 }
 

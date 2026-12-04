@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { statusLabel } from '../common/domain/legacy-enums';
@@ -12,13 +12,17 @@ import {
 } from '../common/time/legacy-clock';
 import { ParametersService } from '../parameters/parameters.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { activeCompanyId, ticketScope } from '../common/domain/company-scope';
 
 const MS_PER_HOUR = 3_600_000;
 
 export interface ReportCompanyHeader {
+  /** Prestador (parâmetros globais): quem emite o relatório. */
   companyName: string;
   companyAddress: string;
   companyLogo: string;
+  /** Empresa atendida a que o relatório se refere. */
+  clientName: string;
   colors: ReportBrandColors;
 }
 
@@ -126,12 +130,12 @@ export class ReportsService {
     const { periodStart, periodEnd } = this.resolveDatePeriod(startRaw, endRaw);
 
     const [settings, activities] = await Promise.all([
-      this.loadActivityReportSettings(),
+      this.loadActivityReportSettings(user),
       this.prisma.activity.findMany({
         where: {
           endedAt: { gt: periodStart },
           startedAt: { lt: periodEnd },
-          ...(user.role === 'client' ? { ticket: { clientId: user.id } } : {}),
+          ticket: ticketScope(user),
         },
         orderBy: [{ ticketId: 'asc' }, { startedAt: 'asc' }],
         include: {
@@ -175,7 +179,9 @@ export class ReportsService {
           moduleName: ticket.systemModule?.name ?? '-',
           createdAt: ticket.createdAt.toISOString(),
           // `created_at` é instante UTC: converte para a parede antes de formatar.
-          createdLabel: formatWallClockPtBr(instantToWallClockStorage(ticket.createdAt)),
+          createdLabel: formatWallClockPtBr(
+            instantToWallClockStorage(ticket.createdAt),
+          ),
           totalHours: 0,
           activities: [],
         };
@@ -262,12 +268,12 @@ export class ReportsService {
     const periodEndDisplay = new Date(periodEnd.getTime() - 1000);
 
     const [company, activities] = await Promise.all([
-      this.loadCompanyHeader(),
+      this.loadCompanyHeader(user),
       this.prisma.activity.findMany({
         where: {
           endedAt: { gt: periodStart },
           startedAt: { lt: periodEnd },
-          ...(user.role === 'client' ? { ticket: { clientId: user.id } } : {}),
+          ticket: ticketScope(user),
         },
         orderBy: { endedAt: 'desc' },
         include: {
@@ -331,50 +337,52 @@ export class ReportsService {
     };
   }
 
-  private async loadCompanyHeader(): Promise<ReportCompanyHeader> {
-    const values = await this.parameters.getMany([
-      'company_name',
-      'company_address',
-      'report_logo',
-      'visual_primary_color',
-      'visual_secondary_color',
-      'visual_accent_color',
-      'visual_info_color',
-      'visual_danger_color',
-    ]);
-    return {
-      companyName: values.company_name,
-      companyAddress: values.company_address,
-      // A marca impressa é independente das logos da interface. Resolve o
-      // arquivo local para o pdfkit; URL/caminho inexistente vira ''.
-      companyLogo: this.parameters.resolveLogoPath(values.report_logo) ?? '',
-      colors: this.reportColors(values),
-    };
+  private async loadCompanyHeader(
+    user: AuthenticatedUser,
+  ): Promise<ReportCompanyHeader> {
+    return (await this.loadActivityReportSettings(user)).company;
   }
 
-  private async loadActivityReportSettings(): Promise<{
+  /** Empresa ativa: nome no cabeçalho e valor hora do contrato. */
+  private async loadClientCompany(user: AuthenticatedUser) {
+    const company = await this.prisma.company.findUnique({
+      where: { id: activeCompanyId(user) },
+      select: { name: true, activityHourlyRate: true },
+    });
+    if (!company) {
+      throw new NotFoundException('Empresa não encontrada.');
+    }
+    return company;
+  }
+
+  private async loadActivityReportSettings(user: AuthenticatedUser): Promise<{
     company: ReportCompanyHeader;
     hourlyRate: string;
   }> {
-    const values = await this.parameters.getMany([
-      'company_name',
-      'company_address',
-      'report_logo',
-      'visual_primary_color',
-      'visual_secondary_color',
-      'visual_accent_color',
-      'visual_info_color',
-      'visual_danger_color',
-      'activity_hourly_rate',
+    const [values, client] = await Promise.all([
+      this.parameters.getMany([
+        'company_name',
+        'company_address',
+        'report_logo',
+        'visual_primary_color',
+        'visual_secondary_color',
+        'visual_accent_color',
+        'visual_info_color',
+        'visual_danger_color',
+      ]),
+      this.loadClientCompany(user),
     ]);
     return {
       company: {
         companyName: values.company_name,
         companyAddress: values.company_address,
+        // A marca impressa é independente das logos da interface. Resolve o
+        // arquivo local para o pdfkit; URL/caminho inexistente vira ''.
         companyLogo: this.parameters.resolveLogoPath(values.report_logo) ?? '',
+        clientName: client.name,
         colors: this.reportColors(values),
       },
-      hourlyRate: resolveConfiguredHourlyRate(values.activity_hourly_rate),
+      hourlyRate: client.activityHourlyRate.toFixed(2),
     };
   }
 
@@ -447,18 +455,6 @@ export class ReportsService {
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
-}
-
-function resolveConfiguredHourlyRate(raw: string): string {
-  const normalized = raw.trim().replace(',', '.');
-  if (!/^\d+(\.\d+)?$/.test(normalized)) return '0.00';
-
-  try {
-    const value = new Prisma.Decimal(normalized);
-    return value.isNegative() ? '0.00' : value.toFixed(2);
-  } catch {
-    return '0.00';
-  }
 }
 
 function formatDayLabel(stored: Date): string {

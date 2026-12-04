@@ -13,6 +13,7 @@ import Select from '../../src/components/Select'
 import Skeleton from '../../src/components/Skeleton'
 import { useToast } from '../../src/components/Toast'
 import { useAuth } from '../../src/context/AuthProvider'
+import { useCompany } from '../../src/context/CompanyProvider'
 import { useCreateUser, useDeleteUser, useUsers } from '../../src/hooks/useAdmin'
 import AppShell from '../../src/layout/AppShell'
 import { useBreakpoint } from '../../src/layout/useBreakpoint'
@@ -26,6 +27,9 @@ export default function AdminUsers() {
   const toast = useToast()
   const { user, isSuperuser } = useAuth()
   const { isMobile } = useBreakpoint()
+  const { companies, activeCompany } = useCompany()
+  const companyName = (id: number | null | undefined) =>
+    companies.find((company) => company.id === id)?.name
 
   const [roleFilter, setRoleFilter] = useState<UserRole | typeof ALL_ROLES>(ALL_ROLES)
   const [page, setPage] = useState(1)
@@ -44,6 +48,9 @@ export default function AdminUsers() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<UserRole>('client')
+  // Cliente pertence a uma empresa; o padrão é a que está ativa no seletor.
+  const [companyId, setCompanyId] = useState<number | null>(null)
+  const effectiveCompanyId = companyId ?? activeCompany?.id ?? null
   const [mustChangePassword, setMustChangePassword] = useState(true)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -52,6 +59,7 @@ export default function AdminUsers() {
     setEmail('')
     setPassword('')
     setRole('client')
+    setCompanyId(null)
     setMustChangePassword(true)
     setErrors({})
   }
@@ -65,6 +73,7 @@ export default function AdminUsers() {
     if (password.length < PASSWORD_MIN_LENGTH) {
       next.password = `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`
     }
+    if (role === 'client' && effectiveCompanyId === null) next.company = 'Informe a empresa.'
     setErrors(next)
     if (Object.keys(next).length > 0) return
 
@@ -74,6 +83,9 @@ export default function AdminUsers() {
         email: email.trim(),
         password,
         role,
+        ...(role === 'client' && effectiveCompanyId !== null
+          ? { companyId: effectiveCompanyId }
+          : {}),
         mustChangePassword,
       })
       toast.show('Usuário criado.', 'success')
@@ -177,6 +189,21 @@ export default function AdminUsers() {
                   disabled={createUser.isPending}
                 />
               </View>
+              {role === 'client' && (
+                <View style={!isMobile ? styles.formField : undefined}>
+                  <Select
+                    label="Empresa"
+                    value={effectiveCompanyId}
+                    options={companies.map((company) => ({
+                      value: company.id,
+                      label: company.name,
+                    }))}
+                    onChange={setCompanyId}
+                    error={errors.company}
+                    disabled={createUser.isPending}
+                  />
+                </View>
+              )}
               <View style={!isMobile ? styles.formField : undefined}>
                 <Select
                   label="Exigir troca de senha no primeiro acesso"
@@ -265,7 +292,9 @@ export default function AdminUsers() {
                   {item.email}
                 </Text>
                 <Text style={[styles.rowMeta, { color: theme.muted }, !isMobile && styles.colRole]}>
-                  {item.role === 'technician' ? 'Técnico' : 'Cliente'}
+                  {item.role === 'technician'
+                    ? 'Técnico'
+                    : `Cliente · ${companyName(item.companyId) ?? 'sem empresa'}`}
                   {item.isSuperuser && ' · Superusuário'}
                   {item.mustChangePassword && ' · Troca de senha pendente'}
                 </Text>

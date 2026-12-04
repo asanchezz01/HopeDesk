@@ -12,6 +12,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { AuthenticatedUser } from '../auth/auth.types';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequiresSuperuser } from '../common/decorators/superuser.decorator';
 import {
   CreateSystemModuleDto,
@@ -41,8 +43,8 @@ export class SystemModulesController {
     description: 'Usado na abertura de chamado, que exige módulo ativo.',
   })
   @ApiOkResponse({ type: [SystemModuleResponse] })
-  listActive(): Promise<SystemModuleResponse[]> {
-    return this.systemModulesService.listActive();
+  listActive(@CurrentUser() user: AuthenticatedUser): Promise<SystemModuleResponse[]> {
+    return this.systemModulesService.listActive(user);
   }
 
   @Get()
@@ -50,9 +52,10 @@ export class SystemModulesController {
   @ApiOperation({ summary: 'Lista módulos (paginado, superuser)' })
   @ApiOkResponse({ type: PaginatedSystemModulesResponse })
   list(
+    @CurrentUser() user: AuthenticatedUser,
     @Query() query: ListSystemModulesQueryDto,
   ): Promise<PaginatedSystemModulesResponse> {
-    return this.systemModulesService.list(query);
+    return this.systemModulesService.list(user, query);
   }
 
   @Get(':id')
@@ -67,11 +70,15 @@ export class SystemModulesController {
   @RequiresSuperuser()
   @ApiOperation({
     summary: 'Cadastra um módulo (superuser)',
-    description: 'Nome é único sem diferenciar maiúsculas, como no legado.',
+    description:
+      'Cadastra na empresa ativa. Nome é único na empresa sem diferenciar maiúsculas.',
   })
   @ApiOkResponse({ type: SystemModuleResponse })
-  create(@Body() dto: CreateSystemModuleDto): Promise<SystemModuleResponse> {
-    return this.systemModulesService.create(dto);
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateSystemModuleDto,
+  ): Promise<SystemModuleResponse> {
+    return this.systemModulesService.create(user, dto);
   }
 
   @Patch(':id')

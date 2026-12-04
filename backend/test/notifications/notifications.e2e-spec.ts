@@ -13,7 +13,7 @@ import { parseWallClockInput } from '../../src/common/time/legacy-clock';
 import { MailerService } from '../../src/notifications/mailer.service';
 import { NotificationsService } from '../../src/notifications/notifications.service';
 import { API, createTestHarness } from '../app-harness';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 /**
  * Fase 07 — notificações.
@@ -66,6 +66,7 @@ describe('Notificações (Fase 07)', () => {
           email: 'cliente@example.com',
           passwordHash,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       }),
       prisma.user.create({
@@ -101,7 +102,7 @@ describe('Notificações (Fase 07)', () => {
     superuserId = superuser.id;
 
     const systemModule = await prisma.systemModule.create({
-      data: { name: 'Financeiro' },
+      data: { companyId: TEST_COMPANY_ID, name: 'Financeiro' },
     });
     moduleId = systemModule.id;
 
@@ -191,7 +192,7 @@ describe('Notificações (Fase 07)', () => {
     it('técnico designado que perdeu o papel não recebe', async () => {
       await prisma.user.update({
         where: { id: technicianAId },
-        data: { role: 'client' },
+        data: { role: 'client', companyId: TEST_COMPANY_ID },
       });
 
       const sent = await notifications.onTicketCreated({
@@ -286,6 +287,7 @@ describe('Notificações (Fase 07)', () => {
     it('fluxo completo: técnico muda status → cliente recebe', async () => {
       const ticket = await prisma.ticket.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           title: 'Chamado',
           description: 'Descrição',
           clientId,
@@ -307,6 +309,7 @@ describe('Notificações (Fase 07)', () => {
     it('status inalterado não gera e-mail', async () => {
       const ticket = await prisma.ticket.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           title: 'Chamado',
           description: 'Descrição',
           status: 'aberto',
@@ -453,6 +456,7 @@ describe('Notificações (Fase 07)', () => {
     it('erro no envio não impede a mudança de status', async () => {
       const ticket = await prisma.ticket.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           title: 'Chamado',
           description: 'Descrição',
           clientId,

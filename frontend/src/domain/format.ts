@@ -72,11 +72,7 @@ export function maskBrDate(raw: string): string {
  * horário. Fora do caso "acrescentou ao final", o texto passa como veio e a
  * validação fica por conta de quem for interpretá-lo.
  */
-export function maskOnAppend(
-  previous: string,
-  raw: string,
-  mask: (raw: string) => string,
-): string {
+export function maskOnAppend(previous: string, raw: string, mask: (raw: string) => string): string {
   const clean = raw.replace(/[^\d/: ]/g, '')
   const appended = clean.length > previous.length && clean.startsWith(previous)
   return appended ? mask(clean) : clean

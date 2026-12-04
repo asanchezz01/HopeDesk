@@ -26,9 +26,7 @@ function resolveSeedPassword(): string {
 
   // Fora de desenvolvimento, exige senha explícita — nada de default previsível.
   if ((process.env.NODE_ENV ?? 'development') !== 'development') {
-    throw new Error(
-      'SEED_PASSWORD é obrigatória quando NODE_ENV não é development.',
-    );
+    throw new Error('SEED_PASSWORD é obrigatória quando NODE_ENV não é development.');
   }
   return DEV_DEFAULT_PASSWORD;
 }
@@ -50,12 +48,21 @@ async function main(): Promise<void> {
       });
     }
 
+    const company = await prisma.company.upsert({
+      where: { name: 'Empresa Demo' },
+      update: {},
+      create: { name: 'Empresa Demo' },
+    });
+
+    const existingModules = await prisma.systemModule.findMany({
+      where: { companyId: company.id },
+      select: { name: true },
+    });
+    const existingNames = new Set(existingModules.map((module) => module.name));
     for (const name of ['Financeiro', 'Estoque', 'Fiscal']) {
-      await prisma.systemModule.upsert({
-        where: { name },
-        update: {},
-        create: { name },
-      });
+      if (!existingNames.has(name)) {
+        await prisma.systemModule.create({ data: { name, companyId: company.id } });
+      }
     }
 
     const passwordHash = await passwords.hash(password);
@@ -79,6 +86,7 @@ async function main(): Promise<void> {
         name: 'Cliente Demo',
         role: 'client',
         isSuperuser: false,
+        companyId: company.id,
       },
     ];
 
@@ -86,7 +94,12 @@ async function main(): Promise<void> {
       await prisma.user.upsert({
         where: { email: user.email },
         // Não sobrescreve a senha de um usuário já existente.
-        update: { name: user.name, role: user.role, isSuperuser: user.isSuperuser },
+        update: {
+          name: user.name,
+          role: user.role,
+          isSuperuser: user.isSuperuser,
+          companyId: 'companyId' in user ? user.companyId : null,
+        },
         create: { ...user, passwordHash, mustChangePassword: false },
       });
     }
@@ -101,7 +114,9 @@ async function main(): Promise<void> {
       `Seed concluído: ${parameters} parâmetros, ${modules} módulos, ${users} usuários.`,
     );
     if (!process.env.SEED_PASSWORD) {
-      console.log(`Senha de desenvolvimento dos usuários criados: ${DEV_DEFAULT_PASSWORD}`);
+      console.log(
+        `Senha de desenvolvimento dos usuários criados: ${DEV_DEFAULT_PASSWORD}`,
+      );
     }
   } finally {
     await prisma.$disconnect();

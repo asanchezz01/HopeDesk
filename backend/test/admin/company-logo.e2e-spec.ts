@@ -6,7 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { PasswordService } from '../../src/auth/password/password.service';
 import { API, createTestHarness } from '../app-harness';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 /** PNG 1x1 válido — pequeno o bastante para caber no limite de 1MB. */
 const PNG_1PX_BASE64 =
@@ -54,7 +54,13 @@ describe('Logo da empresa (parâmetros)', () => {
     const passwordHash = await new PasswordService().hash(PASSWORD);
     await prisma.user.createMany({
       data: [
-        { name: 'Cliente', email: 'cliente@example.com', passwordHash, role: 'client' },
+        {
+          name: 'Cliente',
+          email: 'cliente@example.com',
+          passwordHash,
+          role: 'client',
+          companyId: TEST_COMPANY_ID,
+        },
         {
           name: 'Tecnico',
           email: 'tecnico@example.com',

@@ -1,5 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { AuthenticatedUser } from '../auth/auth.types';
+import { activeCompanyId } from '../common/domain/company-scope';
 import { AuditService } from '../audit/audit.service';
 import { AUDIT_ACTIONS } from '../audit/audit.types';
 import { PrismaService } from '../prisma/prisma.service';
@@ -28,12 +30,13 @@ export class SystemModulesService {
   ) {}
 
   async list(
+    user: AuthenticatedUser,
     query: ListSystemModulesQueryDto,
   ): Promise<PaginatedSystemModulesResponse> {
     const page = Math.max(query.page ?? 1, 1);
     const pageSize = Math.min(query.pageSize ?? DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
 
-    const where: Prisma.SystemModuleWhereInput = {};
+    const where: Prisma.SystemModuleWhereInput = { companyId: activeCompanyId(user) };
     if (query.isActive !== undefined) {
       where.isActive = query.isActive;
     }
@@ -59,10 +62,13 @@ export class SystemModulesService {
     };
   }
 
-  /** Módulos disponíveis para abrir chamado — somente ativos (regra da Fase 04). */
-  async listActive(): Promise<SystemModuleResponse[]> {
+  /**
+   * Módulos disponíveis para abrir chamado — somente ativos (regra da Fase 04)
+   * e da empresa ativa.
+   */
+  async listActive(user: AuthenticatedUser): Promise<SystemModuleResponse[]> {
     return this.prisma.systemModule.findMany({
-      where: { isActive: true },
+      where: { isActive: true, companyId: activeCompanyId(user) },
       select: MODULE_SELECT,
       orderBy: [{ name: 'asc' }],
     });
@@ -79,13 +85,17 @@ export class SystemModulesService {
     return systemModule;
   }
 
-  async create(dto: CreateSystemModuleDto): Promise<SystemModuleResponse> {
-    await this.assertNameAvailable(dto.name);
+  async create(
+    user: AuthenticatedUser,
+    dto: CreateSystemModuleDto,
+  ): Promise<SystemModuleResponse> {
+    const companyId = activeCompanyId(user);
+    await this.assertNameAvailable(companyId, dto.name);
 
     let created: SystemModuleResponse;
     try {
       created = await this.prisma.systemModule.create({
-        data: { name: dto.name, isActive: dto.isActive ?? true },
+        data: { name: dto.name, isActive: dto.isActive ?? true, companyId },
         select: MODULE_SELECT,
       });
     } catch (error) {
@@ -111,7 +121,7 @@ export class SystemModulesService {
     }
 
     if (dto.name !== undefined && !equalsIgnoreCase(dto.name, existing.name)) {
-      await this.assertNameAvailable(dto.name);
+      await this.assertNameAvailable(existing.companyId, dto.name);
     }
 
     const data: Prisma.SystemModuleUpdateInput = {};
@@ -203,12 +213,12 @@ export class SystemModulesService {
   }
 
   /**
-   * Unicidade **case-insensitive**, como
+   * Unicidade **case-insensitive** dentro da empresa, como
    * `db.func.lower(SystemModule.name) == module_name.lower()` do legado.
    */
-  private async assertNameAvailable(name: string): Promise<void> {
+  private async assertNameAvailable(companyId: number, name: string): Promise<void> {
     const existing = await this.prisma.systemModule.findFirst({
-      where: { name: { equals: name, mode: 'insensitive' } },
+      where: { companyId, name: { equals: name, mode: 'insensitive' } },
       select: { id: true },
     });
     if (existing) {

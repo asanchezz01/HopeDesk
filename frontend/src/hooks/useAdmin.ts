@@ -1,10 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  companiesApi,
   modulesApi,
   parametersApi,
   paymentsApi,
   usersApi,
+  type CompanyInput,
   type CreatePaymentInput,
   type CreateUserInput,
   type UpdateParametersInput,
@@ -135,8 +137,6 @@ export function useUpdateCompanyParameters() {
     mutationFn: (input: UpdateParametersInput) => parametersApi.update(input),
     onSuccess: (updated) => {
       queryClient.setQueryData(adminKeys.parameters, updated)
-      // A franquia mensal entra no cálculo do banco de horas exibido no painel.
-      void queryClient.invalidateQueries({ queryKey: ['analytics'] })
     },
   })
 }
@@ -199,6 +199,44 @@ export function useDeletePayment() {
   const invalidate = usePaymentInvalidation()
   return useMutation({
     mutationFn: (id: number) => paymentsApi.remove(id),
+    onSuccess: invalidate,
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Empresas
+// ---------------------------------------------------------------------------
+
+/**
+ * Mexer em empresa (inclusive franquia, valor hora e fechamento) muda o que
+ * quase toda tela calcula, então tudo é refeito.
+ */
+function useCompanyInvalidation() {
+  const queryClient = useQueryClient()
+  return () => void queryClient.invalidateQueries()
+}
+
+export function useCreateCompany() {
+  const invalidate = useCompanyInvalidation()
+  return useMutation({
+    mutationFn: (input: CompanyInput & { name: string }) => companiesApi.create(input),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateCompany() {
+  const invalidate = useCompanyInvalidation()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: CompanyInput }) =>
+      companiesApi.update(id, input),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteCompany() {
+  const invalidate = useCompanyInvalidation()
+  return useMutation({
+    mutationFn: (id: number) => companiesApi.remove(id),
     onSuccess: invalidate,
   })
 }

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { hashResetToken } from '../../src/auth/auth.service';
 import { API, createTestHarness } from '../app-harness';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 const werkzeugVectors: { password: string; method: string; hash: string }[] =
   JSON.parse(
@@ -52,6 +52,7 @@ describe('Autenticação (Fase 02)', () => {
         email: overrides.email,
         passwordHash,
         role: overrides.role ?? 'client',
+        companyId: (overrides.role ?? 'client') === 'client' ? TEST_COMPANY_ID : null,
         isSuperuser: overrides.isSuperuser ?? false,
         mustChangePassword: overrides.mustChangePassword ?? false,
       },

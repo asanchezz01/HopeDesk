@@ -282,7 +282,12 @@ export class ReportPdfService {
 
   private drawHeader(
     document: PDFKit.PDFDocument,
-    company: { companyName: string; companyAddress: string; companyLogo: string },
+    company: {
+      companyName: string;
+      companyAddress: string;
+      companyLogo: string;
+      clientName: string;
+    },
     title: string,
     subtitle: string,
   ): void {
@@ -317,7 +322,8 @@ export class ReportPdfService {
     document
       .fontSize(9.5)
       .fillColor(colors.secondary)
-      .text(subtitle, document.page.margins.left);
+      .text(subtitle, document.page.margins.left)
+      .text(`Cliente: ${company.clientName}`, document.page.margins.left);
 
     document.moveDown(0.5);
     const lineY = document.y;

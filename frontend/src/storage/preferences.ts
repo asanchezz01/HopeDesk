@@ -102,3 +102,26 @@ export async function clearTicketFilters(): Promise<void> {
     // idem
   }
 }
+
+// ---------------------------------------------------------------------------
+// Empresa ativa do técnico (multi-empresa)
+// ---------------------------------------------------------------------------
+
+const ACTIVE_COMPANY_KEY = 'hope-desk.active-company'
+
+export async function readActiveCompanyId(): Promise<number | null> {
+  try {
+    const value = Number(await AsyncStorage.getItem(ACTIVE_COMPANY_KEY))
+    return Number.isInteger(value) && value > 0 ? value : null
+  } catch {
+    return null
+  }
+}
+
+export async function saveActiveCompanyId(id: number): Promise<void> {
+  try {
+    await AsyncStorage.setItem(ACTIVE_COMPANY_KEY, String(id))
+  } catch {
+    // Sem a preferência, a próxima abertura volta para a primeira empresa.
+  }
+}

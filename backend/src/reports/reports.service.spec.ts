@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { parseWallClockInput } from '../common/time/legacy-clock';
 import type { ParametersService } from '../parameters/parameters.service';
@@ -11,6 +12,7 @@ describe('ReportsService', () => {
     role: 'technician',
     isSuperuser: false,
     mustChangePassword: false,
+    companyId: 1,
   };
 
   it('calcula o valor devido com o total de horas e o valor/hora configurado', async () => {
@@ -35,6 +37,12 @@ describe('ReportsService', () => {
           },
         ]),
       },
+      company: {
+        findUnique: jest.fn().mockResolvedValue({
+          name: 'GPC',
+          activityHourlyRate: new Prisma.Decimal('125.5'),
+        }),
+      },
     } as unknown as PrismaService;
     const parameters = {
       getMany: jest.fn().mockResolvedValue({
@@ -42,7 +50,6 @@ describe('ReportsService', () => {
         company_address: 'Rua Exemplo, 100',
         company_logo: '',
         report_logo: 'logo-report.png',
-        activity_hourly_rate: '125,50',
       }),
       resolveLogoPath: jest.fn().mockReturnValue(null),
     } as unknown as ParametersService;
@@ -58,5 +65,15 @@ describe('ReportsService', () => {
     expect(report.amountDue).toBe('313.75');
     expect(report.company.companyLogo).toBe('');
     expect(parameters.resolveLogoPath).toHaveBeenCalledWith('logo-report.png');
+    // Valor hora e nome vêm da empresa ativa, e as atividades ficam nela.
+    expect(report.company.clientName).toBe('GPC');
+    expect(prisma.company.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 1 } }),
+    );
+    expect(prisma.activity.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ ticket: { companyId: 1 } }),
+      }),
+    );
   });
 });

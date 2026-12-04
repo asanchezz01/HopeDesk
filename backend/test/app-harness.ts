@@ -4,6 +4,7 @@ import { PrismaClient } from '@prisma/client';
 import { applyGlobalSetup } from '../src/app-setup';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { TEST_COMPANY_ID } from './test-database';
 
 export interface TestHarness {
   app: INestApplication;
@@ -24,6 +25,20 @@ export async function createTestHarness(): Promise<TestHarness> {
   // Casa com o main.ts: desligamos o parser padrão do Nest (100kb, insuficiente
   // para a logo em base64) — o parser real é registrado em applyGlobalSetup.
   const app = moduleRef.createNestApplication({ bodyParser: false });
+
+  // Empresa ativa padrão dos testes (técnico sem seletor). Requisição que
+  // informa `X-Company-Id` — os testes de isolamento — mantém a sua. Cliente
+  // ignora o cabeçalho de qualquer forma: a empresa dele vem do token.
+  app.use(
+    (
+      request: { headers: Record<string, unknown> },
+      _response: unknown,
+      next: () => void,
+    ) => {
+      request.headers['x-company-id'] ??= String(TEST_COMPANY_ID);
+      next();
+    },
+  );
 
   // Mesma configuração do main.ts: sem isto a suíte testaria uma aplicação
   // sem headers de segurança nem CORS, justamente o que a Fase 11 introduz.

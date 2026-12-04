@@ -11,9 +11,13 @@ export function createTestPrisma(): PrismaClient {
   });
 }
 
+/** Empresa que `truncateAll` recria: o padrão dos testes de empresa única. */
+export const TEST_COMPANY_ID = 1;
+
 /**
  * Limpa todas as tabelas preservando o schema, e reposiciona as sequências
- * para que os IDs sejam previsíveis entre testes.
+ * para que os IDs sejam previsíveis entre testes. Recria a empresa
+ * `TEST_COMPANY_ID`, que o harness usa como empresa ativa por padrão.
  */
 export async function truncateAll(prisma: PrismaClient): Promise<void> {
   await prisma.$executeRawUnsafe(`
@@ -25,9 +29,11 @@ export async function truncateAll(prisma: PrismaClient): Promise<void> {
       "payment_record",
       "system_parameter",
       "system_module",
-      "user"
+      "user",
+      "company"
     RESTART IDENTITY CASCADE;
   `);
+  await prisma.company.create({ data: { name: 'Empresa Teste' } });
 }
 
 /** Fixtures mínimas e explícitas, sem depender de estado anterior. */
@@ -41,6 +47,7 @@ export async function seedBaseUsers(prisma: PrismaClient) {
       email: 'cliente1@example.com',
       passwordHash: FIXTURE_PASSWORD_HASH,
       role: 'client',
+      companyId: TEST_COMPANY_ID,
     },
   });
 
@@ -67,5 +74,5 @@ export async function seedBaseUsers(prisma: PrismaClient) {
 }
 
 export async function seedModule(prisma: PrismaClient, name = 'Financeiro') {
-  return prisma.systemModule.create({ data: { name } });
+  return prisma.systemModule.create({ data: { name, companyId: TEST_COMPANY_ID } });
 }

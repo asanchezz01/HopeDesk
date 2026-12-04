@@ -18,6 +18,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { AUDIT_ACTIONS } from '../audit/audit.types';
 import { PrismaService } from '../prisma/prisma.service';
+import { ticketScope } from '../common/domain/company-scope';
 import {
   ChangeTicketStatusDto,
   CreateTicketDto,
@@ -81,13 +82,9 @@ export class TicketsService {
     const page = Math.max(query.page ?? 1, 1);
     const pageSize = Math.min(query.pageSize ?? DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
 
-    const where: Prisma.TicketWhereInput = {};
-
-    // Isolamento por cliente aplicado no WHERE: um cliente nunca recebe
-    // chamado de outro, nem por paginação nem por busca.
-    if (user.role === 'client') {
-      where.clientId = user.id;
-    }
+    // Isolamento por empresa e por cliente aplicado no WHERE: ninguém recebe
+    // chamado fora do escopo, nem por paginação nem por busca.
+    const where: Prisma.TicketWhereInput = ticketScope(user);
 
     const period = this.resolvePeriod(query);
     if (period) {
@@ -128,7 +125,7 @@ export class TicketsService {
     // (status/busca inclusos) em todas as páginas. Os dois são somas das horas
     // das atividades, no mesmo relógio do resto da aplicação.
     const periodScope: Prisma.TicketWhereInput = {
-      ...(user.role === 'client' ? { clientId: user.id } : {}),
+      ...ticketScope(user),
       ...(period ? { createdAt: { gte: period.start, lt: period.end } } : {}),
     };
     const [gridTotalHours, periodTotalHours] = await Promise.all([
@@ -168,10 +165,7 @@ export class TicketsService {
 
   /** Anos com chamados no escopo do usuário, para o seletor de período. */
   async availableYears(user: AuthenticatedUser): Promise<number[]> {
-    const where: Prisma.TicketWhereInput = {};
-    if (user.role === 'client') {
-      where.clientId = user.id;
-    }
+    const where = ticketScope(user);
 
     const rows = await this.prisma.ticket.findMany({
       where,
@@ -269,15 +263,17 @@ export class TicketsService {
     // Cliente precisa existir E ter papel client — igual ao legado.
     const client = await this.prisma.user.findFirst({
       where: { id: clientId!, role: 'client' },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, companyId: true },
     });
     if (!client) {
       throw new BadRequestException('Cliente inválido.');
     }
 
     // Na CRIAÇÃO o módulo precisa estar ATIVO (na edição, não — ver update()).
+    // O módulo precisa ser da empresa do cliente (módulos são por empresa).
+    // `companyId!`: o CHECK user_company_role_check garante empresa no cliente.
     const systemModule = await this.prisma.systemModule.findFirst({
-      where: { id: dto.systemModuleId, isActive: true },
+      where: { id: dto.systemModuleId, isActive: true, companyId: client.companyId! },
       select: { id: true },
     });
     if (!systemModule) {
@@ -291,6 +287,7 @@ export class TicketsService {
         title: dto.title,
         description: dto.description,
         clientId: client.id,
+        companyId: client.companyId!,
         technicianId,
         systemModuleId: systemModule.id,
         // `created_at` vem do default UTC do banco (ver schema.prisma).
@@ -332,7 +329,7 @@ export class TicketsService {
 
     const client = await this.prisma.user.findFirst({
       where: { id: dto.clientId, role: 'client' },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, companyId: true },
     });
     if (!client) {
       throw new BadRequestException('Cliente inválido.');
@@ -341,8 +338,8 @@ export class TicketsService {
     // DIFERENÇA DELIBERADA em relação à criação: aqui o legado faz
     // `SystemModule.query.filter_by(id=...)`, SEM filtrar por is_active. Um
     // chamado antigo cujo módulo foi desativado continua editável.
-    const systemModule = await this.prisma.systemModule.findUnique({
-      where: { id: dto.systemModuleId },
+    const systemModule = await this.prisma.systemModule.findFirst({
+      where: { id: dto.systemModuleId, companyId: client.companyId! },
       select: { id: true },
     });
     if (!systemModule) {
@@ -360,6 +357,7 @@ export class TicketsService {
         description: dto.description,
         status: dto.status,
         clientId: client.id,
+        companyId: client.companyId!,
         technicianId,
         systemModuleId: systemModule.id,
       },
@@ -485,6 +483,7 @@ function toTicketResponse(ticket: TicketWithRelations): TicketResponse {
     status: ticket.status,
     statusLabel: statusLabel(ticket.status),
     createdAt: ticket.createdAt.toISOString(),
+    companyId: ticket.companyId,
     client: ticket.client,
     technician: ticket.technician,
     systemModule: ticket.systemModule,

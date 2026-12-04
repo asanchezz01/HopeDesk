@@ -79,8 +79,9 @@ async function rmIfExists(target: string): Promise<void> {
  * `set_system_parameter` do legado, incluindo os detalhes:
  *   - valor vazio cai para o default;
  *   - todo valor sofre `.strip()`;
- *   - `monthly_hours_allowance` aceita vírgula e é gravado com 2 casas.
- *   - `activity_hourly_rate` segue a mesma normalização decimal.
+ *
+ * Os parâmetros de contrato (franquia, valor hora, fechamento) são de cada
+ * empresa (`companies`); os normalizadores abaixo continuam servindo a eles.
  */
 /**
  * Chaves em que uma string vazia GRAVADA é uma escolha, e não "não configurado".
@@ -233,9 +234,6 @@ export class ParametersService {
       'visual_info_color',
       'visual_danger_color',
       'header_title',
-      'monthly_hours_allowance',
-      'activity_hourly_rate',
-      'hours_bank_closing_date',
     ]);
 
     return {
@@ -250,9 +248,6 @@ export class ParametersService {
       infoColor: values.visual_info_color,
       dangerColor: values.visual_danger_color,
       headerTitle: values.header_title,
-      monthlyHoursAllowance: values.monthly_hours_allowance,
-      activityHourlyRate: values.activity_hourly_rate,
-      hoursBankClosingDate: values.hours_bank_closing_date,
     };
   }
 
@@ -285,21 +280,6 @@ export class ParametersService {
     if (dto.infoColor !== undefined) updates.set('visual_info_color', dto.infoColor);
     if (dto.dangerColor !== undefined)
       updates.set('visual_danger_color', dto.dangerColor);
-    if (dto.monthlyHoursAllowance !== undefined) {
-      updates.set(
-        'monthly_hours_allowance',
-        normalizeHoursAllowance(dto.monthlyHoursAllowance),
-      );
-    }
-    if (dto.activityHourlyRate !== undefined) {
-      updates.set('activity_hourly_rate', normalizeHourlyRate(dto.activityHourlyRate));
-    }
-    if (dto.hoursBankClosingDate !== undefined) {
-      updates.set(
-        'hours_bank_closing_date',
-        normalizeClosingDate(dto.hoursBankClosingDate),
-      );
-    }
 
     if (updates.size > 0) {
       // Uma transação só: os parâmetros são lidos em conjunto pelo banco de horas.

@@ -43,6 +43,12 @@ export class JwtAuthGuard implements CanActivate {
 
     const user = await this.tokenService.verifyAccessToken(token);
 
+    // Técnico escolhe a empresa ativa pelo cabeçalho. Cliente NUNCA: a empresa
+    // dele vem do token, e um cabeçalho forjado é ignorado.
+    if (user.role !== 'client') {
+      user.companyId = parseCompanyHeader(request.headers['x-company-id']);
+    }
+
     // A identidade só é conhecida aqui — o middleware de correlation ID roda
     // antes dos guards. Anexá-la ao contexto faz todo log e todo registro de
     // auditoria emitido daqui em diante saber de quem foi a ação, sem precisar
@@ -65,6 +71,11 @@ export class JwtAuthGuard implements CanActivate {
     (request as Request & { user?: unknown }).user = user;
     return true;
   }
+}
+
+function parseCompanyHeader(raw: string | string[] | undefined): number | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value && /^[1-9]\d{0,8}$/.test(value.trim()) ? Number(value.trim()) : null;
 }
 
 function extractBearerToken(request: Request): string | null {

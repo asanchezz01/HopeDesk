@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/auth.types';
 import {
@@ -8,7 +8,8 @@ import {
   parseWallClockInput,
   storageToWallClock,
 } from '../common/time/legacy-clock';
-import { ParametersService } from '../parameters/parameters.service';
+import { activeCompanyId, ticketScope } from '../common/domain/company-scope';
+import { formatIsoDate } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   HoursBankQueryDto,
@@ -30,10 +31,7 @@ import {
  */
 @Injectable()
 export class HoursBankService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly parameters: ParametersService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async getHoursBank(
     user: AuthenticatedUser,
@@ -41,15 +39,15 @@ export class HoursBankService {
   ): Promise<HoursBankResponse> {
     const reference = this.resolveReference(query.reference);
 
-    const [parameterValues, activities, payments] = await Promise.all([
-      this.parameters.getMany(['monthly_hours_allowance', 'hours_bank_closing_date']),
+    const [contract, activities, payments] = await Promise.all([
+      this.loadContract(user),
       this.loadActivitiesForUser(user),
-      this.loadPayments(),
+      this.loadPayments(user),
     ]);
 
     const result = calculateHoursBank({
-      monthlyHoursAllowanceRaw: parameterValues.monthly_hours_allowance,
-      hoursBankClosingDateRaw: parameterValues.hours_bank_closing_date,
+      monthlyHoursAllowanceRaw: contract.monthlyHoursAllowance.toFixed(2),
+      hoursBankClosingDateRaw: formatIsoDate(contract.hoursBankClosingDate),
       reference,
       activities,
       payments,
@@ -86,7 +84,7 @@ export class HoursBankService {
 
     const [activities, payments] = await Promise.all([
       this.loadActivitiesForUser(user, { periodStart, periodEnd }),
-      this.loadPayments(),
+      this.loadPayments(user),
     ]);
 
     const periodActivityHours = sumClippedHours(activities, periodStart, periodEnd);
@@ -116,18 +114,14 @@ export class HoursBankService {
   /**
    * Atividades no escopo do usuário.
    *
-   * Cliente vê somente atividades de chamados dos quais é o cliente — mesmo
-   * filtro `Ticket.client_id == user_id` do legado.
+   * Atividades dos chamados da empresa ativa; cliente vê somente as de
+   * chamados dos quais é o cliente — mesmo filtro do legado.
    */
   private async loadActivitiesForUser(
     user: AuthenticatedUser,
     period?: { periodStart: Date; periodEnd: Date },
   ): Promise<HoursBankActivity[]> {
-    const where: Prisma.ActivityWhereInput = {};
-
-    if (user.role === 'client') {
-      where.ticket = { clientId: user.id };
-    }
+    const where: Prisma.ActivityWhereInput = { ticket: ticketScope(user) };
 
     if (period) {
       // Mesmo recorte do legado: ended_at > início AND started_at < fim.
@@ -171,7 +165,7 @@ export class HoursBankService {
                 : new Date(Date.UTC(year, month, 1)),
           },
         },
-        ...(user.role === 'client' ? { clientId: user.id } : {}),
+        ...ticketScope(user),
       },
     };
 
@@ -181,9 +175,22 @@ export class HoursBankService {
     });
   }
 
-  private async loadPayments(): Promise<HoursBankPayment[]> {
-    // Pagamentos não têm escopo por cliente no legado: são da empresa.
+  /** Franquia e fechamento são do contrato da empresa ativa. */
+  private async loadContract(user: AuthenticatedUser) {
+    const company = await this.prisma.company.findUnique({
+      where: { id: activeCompanyId(user) },
+      select: { monthlyHoursAllowance: true, hoursBankClosingDate: true },
+    });
+    if (!company) {
+      throw new NotFoundException('Empresa não encontrada.');
+    }
+    return company;
+  }
+
+  private async loadPayments(user: AuthenticatedUser): Promise<HoursBankPayment[]> {
+    // Pagamentos não têm escopo por cliente: são da empresa inteira.
     return this.prisma.paymentRecord.findMany({
+      where: { companyId: activeCompanyId(user) },
       select: { paidAt: true, paidHours: true },
     });
   }

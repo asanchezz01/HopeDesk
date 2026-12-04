@@ -37,7 +37,8 @@ describe('menuItemsFor', () => {
     const items = menuItemsFor(userWith({ role: 'technician' }))
 
     expect(visibleLabels(items)).toContain('Usuários')
-    expect(visibleLabels(items)).not.toContain('Parâmetros da empresa')
+    expect(visibleLabels(items)).not.toContain('Parâmetros gerais')
+    expect(visibleLabels(items)).not.toContain('Empresas')
     expect(visibleLabels(items)).not.toContain('Módulos do sistema')
     expect(visibleLabels(items)).not.toContain('Pagamentos')
   })
@@ -50,7 +51,8 @@ describe('menuItemsFor', () => {
       'Chamados',
       'Relatórios',
       'Administração',
-      'Parâmetros da empresa',
+      'Empresas',
+      'Parâmetros gerais',
       'Módulos do sistema',
       'Pagamentos',
       'Acerto de contas',

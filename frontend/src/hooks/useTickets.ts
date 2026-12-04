@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { ApiError } from '../api/client'
 import {
@@ -9,6 +10,7 @@ import {
   type TicketStatus,
   type UpdateTicketInput,
 } from '../api/tickets'
+import { useCompany } from '../context/CompanyProvider'
 import { statusLabel } from '../domain/ticket-status'
 
 export const ticketKeys = {
@@ -38,7 +40,7 @@ export function useAvailableYears() {
 }
 
 export function useTicket(id: number | null) {
-  return useQuery({
+  const query = useQuery({
     queryKey: ticketKeys.detail(id ?? -1),
     queryFn: () => ticketsApi.findOne(id as number),
     enabled: id !== null,
@@ -47,6 +49,18 @@ export function useTicket(id: number | null) {
     retry: (failureCount, error) =>
       !(error instanceof ApiError && (error.isNotFound || error.isForbidden)) && failureCount < 2,
   })
+
+  // Técnico que abre (por link, e-mail) um chamado de outra empresa passa a
+  // trabalhar nela: módulos e clientes da edição precisam ser os do chamado.
+  const { activeCompany, setActiveCompany } = useCompany()
+  const ticketCompanyId = query.data?.companyId
+  useEffect(() => {
+    if (activeCompany && ticketCompanyId && ticketCompanyId !== activeCompany.id) {
+      setActiveCompany(ticketCompanyId)
+    }
+  }, [activeCompany, ticketCompanyId, setActiveCompany])
+
+  return query
 }
 
 /** Invalida listas e seletor de anos; um chamado novo pode criar um ano novo. */

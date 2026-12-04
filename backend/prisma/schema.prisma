@@ -40,6 +40,11 @@ model User {
   resetTokenHash      String?   @map("reset_token_hash") @db.VarChar(64)
   /// Instante UTC de expiração (legado: utcnow + 2h).
   resetTokenExpiresAt DateTime? @map("reset_token_expires_at") @db.Timestamp(6)
+  /// Empresa do cliente. Técnico não pertence a empresa (atende todas).
+  /// CHECK no banco: cliente sempre tem empresa.
+  companyId           Int?      @map("company_id")
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   clientTickets   Ticket[]       @relation("TicketClient")
   assignedTickets Ticket[]       @relation("TicketTechnician")
@@ -49,6 +54,7 @@ model User {
 
   @@index([role])
   @@index([resetTokenHash])
+  @@index([companyId])
   @@map("user")
 }
 
@@ -67,16 +73,20 @@ model Ticket {
   clientId       Int  @map("client_id")
   technicianId   Int? @map("technician_id")
   systemModuleId Int? @map("system_module_id")
+  /// Copiada do cliente ao gravar: o histórico não muda se o usuário trocar de empresa.
+  companyId      Int  @map("company_id")
 
   client       User          @relation("TicketClient", fields: [clientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   technician   User?         @relation("TicketTechnician", fields: [technicianId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   systemModule SystemModule? @relation(fields: [systemModuleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   /// Legado: cascade="all, delete-orphan".
   activities   Activity[]
 
   @@index([clientId])
   @@index([technicianId])
   @@index([systemModuleId])
+  @@index([companyId])
   @@index([status])
   @@index([createdAt])
   @@map("ticket")
@@ -106,20 +116,26 @@ model Activity {
 }
 
 /// Legado: classe SystemModule -> tabela "system_module".
+/// Módulos são de cada empresa (os sistemas que ela usa). Nome único por
+/// empresa sem diferenciar maiúsculas: índice funcional
+/// `system_module_company_id_name_lower_key`, criado em SQL na migração.
 model SystemModule {
-  id       Int     @id @default(autoincrement())
-  name     String  @unique @db.VarChar(120)
-  isActive Boolean @default(true) @map("is_active")
+  id        Int     @id @default(autoincrement())
+  name      String  @db.VarChar(120)
+  isActive  Boolean @default(true) @map("is_active")
+  companyId Int     @map("company_id")
 
+  company Company  @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   tickets Ticket[]
 
   @@index([isActive])
+  @@index([companyId])
   @@map("system_module")
 }
 
 /// Legado: classe SystemParameter -> tabela "system_parameter".
-/// Chaves conhecidas: company_logo, company_name, company_address,
-/// monthly_hours_allowance, hours_bank_closing_date.
+/// Parâmetros GLOBAIS (marca do prestador): logos, nome, endereço, cores.
+/// Os de contrato (franquia, valor hora, fechamento) estão em `company`.
 model SystemParameter {
   id    Int    @id @default(autoincrement())
   key   String @unique @db.VarChar(120)
@@ -139,14 +155,39 @@ model PaymentRecord {
   paidHours Decimal  @default(0) @map("paid_hours") @db.Decimal(10, 2)
   /// Instante UTC de criação (legado: datetime.utcnow). Default explicitamente UTC.
   createdAt DateTime @default(dbgenerated("(now() AT TIME ZONE 'utc'::text)")) @map("created_at") @db.Timestamp(6)
+  companyId Int      @map("company_id")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([paidAt])
+  @@index([companyId])
   @@map("payment_record")
 }
 
 // ---------------------------------------------------------------------------
 // Tabelas novas (não existem no legado; Flask não as toca)
 // ---------------------------------------------------------------------------
+
+/// Empresa cliente atendida (multi-empresa). Os técnicos são compartilhados;
+/// clientes, chamados, módulos e pagamentos pertencem a uma empresa, e os
+/// parâmetros do contrato (franquia, valor hora, fechamento) são dela.
+model Company {
+  id                    Int      @id @default(autoincrement())
+  name                  String   @unique @db.VarChar(120)
+  /// Franquia mensal em horas.
+  monthlyHoursAllowance Decimal  @default(16) @map("monthly_hours_allowance") @db.Decimal(10, 2)
+  /// Valor da hora para o total devido no relatório de atividades.
+  activityHourlyRate    Decimal  @default(0) @map("activity_hourly_rate") @db.Decimal(12, 2)
+  /// Âncora do ciclo semestral do banco de horas (data pura).
+  hoursBankClosingDate  DateTime @default(dbgenerated("'2000-01-01'::date")) @map("hours_bank_closing_date") @db.Date
+
+  users    User[]
+  tickets  Ticket[]
+  payments PaymentRecord[]
+  modules  SystemModule[]
+
+  @@map("company")
+}
 
 /// Refresh tokens rotativos. Guarda apenas o jti; o token em si nunca é persistido.
 model RefreshToken {

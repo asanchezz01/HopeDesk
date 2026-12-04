@@ -46,6 +46,16 @@ const authState = {
   mustChangePassword: false,
 }
 
+jest.mock('../context/CompanyProvider', () => ({
+  CompanyProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useCompany: () => ({
+    companies: [],
+    activeCompany: null,
+    setActiveCompany: jest.fn(),
+    isReady: true,
+  }),
+}))
+
 jest.mock('../context/AuthProvider', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useAuth: () => authState,

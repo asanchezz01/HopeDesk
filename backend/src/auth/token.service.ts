@@ -27,6 +27,7 @@ export interface UserForToken {
   role: string;
   isSuperuser: boolean;
   mustChangePassword: boolean;
+  companyId: number | null;
 }
 
 /**
@@ -58,6 +59,7 @@ export class TokenService {
       role: user.role as UserRole,
       isSuperuser: user.isSuperuser,
       mustChangePassword: user.mustChangePassword,
+      companyId: user.companyId,
       type: 'access',
     };
 
@@ -106,8 +108,10 @@ export class TokenService {
       throw new UnauthorizedException('Token inválido ou expirado.');
     }
 
-    // Impede que um refresh token seja usado como access token.
-    if (payload.type !== 'access') {
+    // Impede que um refresh token seja usado como access token. Token emitido
+    // antes do multi-empresa (sem `companyId`) também é recusado: o 401 faz o
+    // frontend renovar e receber um token com a empresa.
+    if (payload.type !== 'access' || payload.companyId === undefined) {
       throw new UnauthorizedException('Token inválido ou expirado.');
     }
 
@@ -117,6 +121,7 @@ export class TokenService {
       role: payload.role,
       isSuperuser: payload.isSuperuser,
       mustChangePassword: payload.mustChangePassword,
+      companyId: payload.companyId,
     };
   }
 
@@ -184,6 +189,7 @@ export class TokenService {
         role: true,
         isSuperuser: true,
         mustChangePassword: true,
+        companyId: true,
       },
     });
 

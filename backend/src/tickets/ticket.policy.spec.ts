@@ -14,6 +14,7 @@ const CLIENT: AuthenticatedUser = {
   role: 'client',
   isSuperuser: false,
   mustChangePassword: false,
+  companyId: 1,
 };
 
 const TECHNICIAN: AuthenticatedUser = {
@@ -22,6 +23,7 @@ const TECHNICIAN: AuthenticatedUser = {
   role: 'technician',
   isSuperuser: false,
   mustChangePassword: false,
+  companyId: 1,
 };
 
 const SUPERUSER: AuthenticatedUser = {
@@ -30,6 +32,7 @@ const SUPERUSER: AuthenticatedUser = {
   role: 'technician',
   isSuperuser: true,
   mustChangePassword: false,
+  companyId: 1,
 };
 
 /**
@@ -43,6 +46,7 @@ const SUPERUSER_AS_CLIENT: AuthenticatedUser = {
   role: 'client',
   isSuperuser: true,
   mustChangePassword: false,
+  companyId: 1,
 };
 
 describe('ticket.policy', () => {

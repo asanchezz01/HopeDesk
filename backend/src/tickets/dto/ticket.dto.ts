@@ -221,6 +221,8 @@ export class TicketResponse {
   statusLabel!: string;
   @ApiProperty({ description: 'Instante UTC de criação, ISO 8601.' })
   createdAt!: string;
+  @ApiProperty({ description: 'Empresa do chamado (a do cliente).' })
+  companyId!: number;
   @ApiProperty({ type: TicketPartyResponse }) client!: TicketPartyResponse;
   @ApiPropertyOptional({ type: TicketPartyResponse, nullable: true })
   technician!: TicketPartyResponse | null;

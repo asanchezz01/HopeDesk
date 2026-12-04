@@ -71,8 +71,14 @@ export function menuSectionsFor(user: ApiUser | null): MenuSection[] {
           visible: isTechnician || isSuperuser,
         },
         {
+          href: '/admin/companies',
+          label: 'Empresas',
+          icon: 'building-user',
+          visible: isSuperuser,
+        },
+        {
           href: '/admin/parameters',
-          label: 'Parâmetros da empresa',
+          label: 'Parâmetros gerais',
           icon: 'building',
           visible: isSuperuser,
         },

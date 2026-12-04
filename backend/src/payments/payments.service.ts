@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { AuthenticatedUser } from '../auth/auth.types';
+import { activeCompanyId } from '../common/domain/company-scope';
 import { parseDecimalInput, toDecimalView } from '../common/money/decimal.util';
 import { AuditService } from '../audit/audit.service';
 import { AUDIT_ACTIONS } from '../audit/audit.types';
@@ -38,11 +40,14 @@ export class PaymentsService {
     private readonly audit: AuditService,
   ) {}
 
-  async list(query: ListPaymentsQueryDto): Promise<PaginatedPaymentsResponse> {
+  async list(
+    user: AuthenticatedUser,
+    query: ListPaymentsQueryDto,
+  ): Promise<PaginatedPaymentsResponse> {
     const page = Math.max(query.page ?? 1, 1);
     const pageSize = Math.min(query.pageSize ?? DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
 
-    const where: Prisma.PaymentRecordWhereInput = {};
+    const where: Prisma.PaymentRecordWhereInput = { companyId: activeCompanyId(user) };
     const from = query.from ? parseIsoDate(query.from, 'data inicial') : undefined;
     const to = query.to ? parseIsoDate(query.to, 'data final') : undefined;
 
@@ -96,13 +101,16 @@ export class PaymentsService {
     return toPaymentResponse(payment);
   }
 
-  async create(dto: CreatePaymentDto): Promise<PaymentResponse> {
+  async create(
+    user: AuthenticatedUser,
+    dto: CreatePaymentDto,
+  ): Promise<PaymentResponse> {
     const paidAt = parseIsoDate(dto.paidAt, 'data de pagamento');
     const amount = parseDecimalInput(dto.amount, 'o valor do pagamento');
     const paidHours = parseDecimalInput(dto.paidHours, 'as horas pagas');
 
     const payment = await this.prisma.paymentRecord.create({
-      data: { paidAt, amount, paidHours },
+      data: { paidAt, amount, paidHours, companyId: activeCompanyId(user) },
     });
 
     // Valores gravados como Decimal exato, não como veio no DTO: é o que o

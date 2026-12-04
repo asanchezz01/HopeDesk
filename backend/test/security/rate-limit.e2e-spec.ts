@@ -21,7 +21,7 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 
 import { PasswordService } from '../../src/auth/password/password.service';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 describe('Rate limiting (Fase 11)', () => {
   let app: INestApplication;
@@ -54,6 +54,7 @@ describe('Rate limiting (Fase 11)', () => {
         email: 'alvo@example.com',
         passwordHash,
         role: 'client',
+        companyId: TEST_COMPANY_ID,
       },
     });
   });

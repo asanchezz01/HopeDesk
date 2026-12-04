@@ -50,10 +50,12 @@ export class UsersController {
   }
 
   @Get('clients')
-  @ApiOperation({ summary: 'Lista clientes, para abertura de chamado por técnico' })
+  @ApiOperation({
+    summary: 'Lista clientes da empresa ativa, para abertura de chamado por técnico',
+  })
   @ApiOkResponse({ type: [UserResponse] })
-  listClients(): Promise<UserResponse[]> {
-    return this.usersService.listClients();
+  listClients(@CurrentUser() actor: AuthenticatedUser): Promise<UserResponse[]> {
+    return this.usersService.listClients(actor);
   }
 
   @Get(':id')

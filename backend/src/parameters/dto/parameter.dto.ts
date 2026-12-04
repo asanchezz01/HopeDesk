@@ -113,39 +113,6 @@ export class UpdateCompanyParametersDto {
     message: 'Informe uma cor hexadecimal válida no formato #RRGGBB.',
   })
   dangerColor?: string;
-
-  @ApiPropertyOptional({
-    description: 'Franquia mensal de horas. Aceita vírgula decimal.',
-    example: '16',
-  })
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @MaxLength(20)
-  monthlyHoursAllowance?: string;
-
-  @ApiPropertyOptional({
-    description:
-      'Valor cobrado por hora no relatório de atividades. Aceita vírgula decimal.',
-    example: '150,00',
-  })
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @MaxLength(20)
-  activityHourlyRate?: string;
-
-  @ApiPropertyOptional({
-    description: 'Data de fechamento do banco de horas, em AAAA-MM-DD.',
-    example: '2026-01-01',
-  })
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'Informe a data de fechamento no formato AAAA-MM-DD.',
-  })
-  hoursBankClosingDate?: string;
 }
 
 /** Parâmetros de apresentação, legíveis por qualquer usuário autenticado. */
@@ -180,18 +147,6 @@ export class CompanyParametersResponse extends PublicCompanyParametersResponse {
   @ApiProperty() accentColor!: string;
   @ApiProperty() infoColor!: string;
   @ApiProperty() dangerColor!: string;
-
-  @ApiProperty({ description: 'Sempre com 2 casas, como o legado grava.' })
-  monthlyHoursAllowance!: string;
-
-  @ApiProperty({
-    description:
-      'Valor cobrado por hora no relatório de atividades, sempre com 2 casas.',
-  })
-  activityHourlyRate!: string;
-
-  @ApiProperty({ description: 'AAAA-MM-DD.' })
-  hoursBankClosingDate!: string;
 }
 
 /** Cores públicas necessárias para a marca ser aplicada antes do login. */

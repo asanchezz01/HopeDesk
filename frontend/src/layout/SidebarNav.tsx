@@ -11,6 +11,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import type { ApiUser } from '../api/client'
 import CompanyLogo from '../components/CompanyLogo'
+import Select from '../components/Select'
+import { useCompany } from '../context/CompanyProvider'
 import { useCompanyLogo } from '../hooks/useCompanyLogo'
 import { useHeaderTitle } from '../hooks/useHeaderTitle'
 import { useTheme, useThemeMode, type ThemeMode } from '../theme/ThemeContext'
@@ -52,6 +54,7 @@ export default function SidebarNav({ user, onSignOut, onNavigate, onClose }: Sid
   const logoUrl = useCompanyLogo()
   const headerTitle = useHeaderTitle()
   const { mode, setMode } = useThemeMode()
+  const { companies, activeCompany, setActiveCompany } = useCompany()
 
   const sections = menuSectionsFor(user)
 
@@ -86,6 +89,18 @@ export default function SidebarNav({ user, onSignOut, onNavigate, onClose }: Sid
           </Pressable>
         )}
       </View>
+
+      {/* Empresa ativa do técnico: tudo o que as telas mostram é dela. */}
+      {companies.length > 0 && (
+        <View style={[styles.company, { borderBottomColor: theme.border }]}>
+          <Select
+            label="Empresa"
+            value={activeCompany?.id ?? null}
+            options={companies.map((company) => ({ value: company.id, label: company.name }))}
+            onChange={setActiveCompany}
+          />
+        </View>
+      )}
 
       <ScrollView
         accessibilityRole="menubar"
@@ -234,6 +249,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
   },
   iconButtonEnd: { marginLeft: 'auto' },
+  company: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1 },
   navScroll: { flex: 1 },
   nav: { paddingHorizontal: 12, paddingVertical: 16, gap: 20 },
   section: { gap: 2 },

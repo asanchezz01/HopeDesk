@@ -9,10 +9,10 @@ import ErrorState from '../../src/components/ErrorState'
 import Select from '../../src/components/Select'
 import Skeleton from '../../src/components/Skeleton'
 import { useAuth } from '../../src/context/AuthProvider'
+import { useCompany } from '../../src/context/CompanyProvider'
 import { formatCurrency, formatHours, formatPercent } from '../../src/domain/format'
 import { MONTHS_PT, monthLabel } from '../../src/domain/months'
 import { computeSettlement } from '../../src/domain/settlement'
-import { useCompanyParameters } from '../../src/hooks/useAdmin'
 import { useActivityReport } from '../../src/hooks/useReports'
 import { useAvailableYears } from '../../src/hooks/useTickets'
 import AppShell from '../../src/layout/AppShell'
@@ -41,11 +41,12 @@ export default function AdminSettlement() {
   const range = { start: `${year}-${pad(month)}-01`, end: `${year}-${pad(month)}-${pad(lastDay)}` }
 
   const years = useAvailableYears()
-  const params = useCompanyParameters(isSuperuser)
+  // Franquia e valor da hora são do contrato da empresa ativa.
+  const { activeCompany } = useCompany()
   const report = useActivityReport(range, isSuperuser)
 
-  const franchiseHours = Number(params.data?.monthlyHoursAllowance ?? 0)
-  const hourlyRate = Number(params.data?.activityHourlyRate ?? 0)
+  const franchiseHours = Number(activeCompany?.monthlyHoursAllowance ?? 0)
+  const hourlyRate = Number(activeCompany?.activityHourlyRate ?? 0)
 
   const settlement = useMemo(
     () =>
@@ -77,8 +78,8 @@ export default function AdminSettlement() {
 
   const yearOptions = (years.data ?? [year]).map((value) => ({ value, label: String(value) }))
   const periodName = `${monthLabel(month)} de ${year}`
-  const loading = report.isLoading || params.isLoading
-  const error = report.error ?? params.error
+  const loading = report.isLoading
+  const error = report.error
 
   const filters = (
     <Card>
@@ -112,23 +113,15 @@ export default function AdminSettlement() {
       </View>
     )
   } else if (error) {
-    body = (
-      <ErrorState
-        error={error}
-        onRetry={() => {
-          void report.refetch()
-          void params.refetch()
-        }}
-      />
-    )
+    body = <ErrorState error={error} onRetry={() => void report.refetch()} />
   } else if (hourlyRate <= 0) {
     body = (
       <Card>
         <EmptyState
           title="Valor hora não configurado"
-          description="O acerto multiplica as horas pelo valor hora. Informe-o nos parâmetros da empresa."
-          actionLabel="Abrir parâmetros"
-          onAction={() => router.push('/admin/parameters')}
+          description="O acerto multiplica as horas pelo valor hora. Informe-o no cadastro da empresa."
+          actionLabel="Abrir empresas"
+          onAction={() => router.push('/admin/companies')}
         />
       </Card>
     )

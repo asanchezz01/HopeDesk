@@ -37,6 +37,6 @@ describe('resolveParameterValue', () => {
     // Nome e endereço saem no cabeçalho de todo relatório; não podem sumir
     // porque alguém apagou o campo.
     expect(resolveParameterValue('company_name', '')).toBe('Hope Desk');
-    expect(resolveParameterValue('monthly_hours_allowance', '')).toBe('16');
+    expect(resolveParameterValue('company_address', '')).toBe('Endereço não informado');
   });
 });

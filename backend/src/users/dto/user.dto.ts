@@ -59,6 +59,14 @@ export class CreateUserDto {
   @IsOptional()
   @IsBoolean()
   mustChangePassword?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Obrigatória para cliente; ignorada para técnico.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  companyId?: number;
 }
 
 export class UpdateUserDto {
@@ -101,6 +109,12 @@ export class UpdateUserDto {
   @MinLength(PASSWORD_MIN_LENGTH)
   @MaxLength(PASSWORD_MAX_LENGTH)
   password?: string;
+
+  @ApiPropertyOptional({ description: 'Empresa do cliente.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  companyId?: number;
 }
 
 export class ListUsersQueryDto {
@@ -138,6 +152,11 @@ export class UserResponse {
   @ApiProperty({ enum: USER_ROLES }) role!: string;
   @ApiProperty() isSuperuser!: boolean;
   @ApiProperty() mustChangePassword!: boolean;
+  @ApiProperty({
+    nullable: true,
+    description: 'Empresa do cliente; null para técnico.',
+  })
+  companyId!: number | null;
 }
 
 export class PaginatedUsersResponse {

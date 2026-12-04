@@ -12,7 +12,7 @@ import {
 } from '../../src/common/events/domain-events';
 import { DomainEventsService } from '../../src/common/events/domain-events.service';
 import { API, createTestHarness } from '../app-harness';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 /**
  * Fase 04 — domínio de chamados.
@@ -85,6 +85,7 @@ describe('Chamados (Fase 04)', () => {
           email: 'clientea@example.com',
           passwordHash,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       }),
       prisma.user.create({
@@ -93,6 +94,7 @@ describe('Chamados (Fase 04)', () => {
           email: 'clienteb@example.com',
           passwordHash,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       }),
       prisma.user.create({
@@ -120,8 +122,12 @@ describe('Chamados (Fase 04)', () => {
     superuserId = superuser.id;
 
     const [activeModule, inactiveModule] = await Promise.all([
-      prisma.systemModule.create({ data: { name: 'Financeiro', isActive: true } }),
-      prisma.systemModule.create({ data: { name: 'Legado', isActive: false } }),
+      prisma.systemModule.create({
+        data: { companyId: TEST_COMPANY_ID, name: 'Financeiro', isActive: true },
+      }),
+      prisma.systemModule.create({
+        data: { companyId: TEST_COMPANY_ID, name: 'Legado', isActive: false },
+      }),
     ]);
     activeModuleId = activeModule.id;
     inactiveModuleId = inactiveModule.id;
@@ -153,6 +159,7 @@ describe('Chamados (Fase 04)', () => {
   }) {
     return prisma.ticket.create({
       data: {
+        companyId: TEST_COMPANY_ID,
         title: overrides.title ?? 'Chamado de teste',
         description: 'Descrição do chamado',
         status: overrides.status ?? 'aberto',
@@ -1195,7 +1202,7 @@ describe('Chamados (Fase 04)', () => {
     it('vê apenas os próprios chamados, porque a checagem é por papel', async () => {
       await prisma.user.update({
         where: { id: superuserId },
-        data: { role: 'client' },
+        data: { role: 'client', companyId: TEST_COMPANY_ID },
       });
       const token = await loginAs('super@example.com');
 

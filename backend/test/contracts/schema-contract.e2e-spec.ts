@@ -5,6 +5,7 @@ import {
   seedModule,
   truncateAll,
   FIXTURE_PASSWORD_HASH,
+  TEST_COMPANY_ID,
 } from '../test-database';
 
 /**
@@ -66,7 +67,9 @@ describe('Contrato do schema legado', () => {
         return rows.map((row) => row.column_name);
       };
 
+      // `company_id` é acréscimo do multi-empresa (não existe no legado).
       expect(await columnsOf('user')).toEqual([
+        'company_id',
         'email',
         'id',
         'is_superuser',
@@ -80,6 +83,7 @@ describe('Contrato do schema legado', () => {
 
       expect(await columnsOf('ticket')).toEqual([
         'client_id',
+        'company_id',
         'created_at',
         'description',
         'id',
@@ -100,6 +104,7 @@ describe('Contrato do schema legado', () => {
 
       expect(await columnsOf('payment_record')).toEqual([
         'amount',
+        'company_id',
         'created_at',
         'id',
         'paid_at',
@@ -177,6 +182,7 @@ describe('Contrato do schema legado', () => {
             email: 'cliente1@example.com',
             passwordHash: FIXTURE_PASSWORD_HASH,
             role: 'client',
+            companyId: TEST_COMPANY_ID,
           },
         }),
       ).rejects.toThrow(/Unique constraint/i);
@@ -222,6 +228,7 @@ describe('Contrato do schema legado', () => {
           email: `${role}@example.com`,
           passwordHash: FIXTURE_PASSWORD_HASH,
           role,
+          companyId: role === 'client' ? TEST_COMPANY_ID : null,
         },
       });
       expect(user.role).toBe(role);
@@ -232,6 +239,7 @@ describe('Contrato do schema legado', () => {
       await expect(
         prisma.ticket.create({
           data: {
+            companyId: TEST_COMPANY_ID,
             title: 'Chamado',
             description: 'Descrição',
             status: 'cancelado',
@@ -247,6 +255,7 @@ describe('Contrato do schema legado', () => {
         const { client } = await seedBaseUsers(prisma);
         const ticket = await prisma.ticket.create({
           data: {
+            companyId: TEST_COMPANY_ID,
             title: 'Chamado',
             description: 'Descrição',
             status,
@@ -260,7 +269,12 @@ describe('Contrato do schema legado', () => {
     it('aplica aberto como status padrão', async () => {
       const { client } = await seedBaseUsers(prisma);
       const ticket = await prisma.ticket.create({
-        data: { title: 'Chamado', description: 'Descrição', clientId: client.id },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Chamado',
+          description: 'Descrição',
+          clientId: client.id,
+        },
       });
       expect(ticket.status).toBe('aberto');
     });
@@ -268,7 +282,12 @@ describe('Contrato do schema legado', () => {
     it('rejeita atividade com fim anterior ou igual ao início', async () => {
       const { client, technician } = await seedBaseUsers(prisma);
       const ticket = await prisma.ticket.create({
-        data: { title: 'Chamado', description: 'Descrição', clientId: client.id },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Chamado',
+          description: 'Descrição',
+          clientId: client.id,
+        },
       });
 
       const sameInstant = new Date(Date.UTC(2026, 2, 10, 8, 0, 0));
@@ -300,13 +319,23 @@ describe('Contrato do schema legado', () => {
     it('rejeita pagamento com valor negativo', async () => {
       await expect(
         prisma.paymentRecord.create({
-          data: { paidAt: new Date(Date.UTC(2026, 2, 10)), amount: -1, paidHours: 0 },
+          data: {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 2, 10)),
+            amount: -1,
+            paidHours: 0,
+          },
         }),
       ).rejects.toThrow(/amount_check|constraint/i);
 
       await expect(
         prisma.paymentRecord.create({
-          data: { paidAt: new Date(Date.UTC(2026, 2, 10)), amount: 0, paidHours: -1 },
+          data: {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 2, 10)),
+            amount: 0,
+            paidHours: -1,
+          },
         }),
       ).rejects.toThrow(/paid_hours_check|constraint/i);
     });
@@ -316,7 +345,12 @@ describe('Contrato do schema legado', () => {
     it('exige cliente no chamado e aceita técnico e módulo nulos', async () => {
       const { client } = await seedBaseUsers(prisma);
       const ticket = await prisma.ticket.create({
-        data: { title: 'Sem técnico', description: 'Descrição', clientId: client.id },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Sem técnico',
+          description: 'Descrição',
+          clientId: client.id,
+        },
       });
       expect(ticket.technicianId).toBeNull();
       expect(ticket.systemModuleId).toBeNull();
@@ -325,7 +359,12 @@ describe('Contrato do schema legado', () => {
     it('rejeita chamado com cliente inexistente', async () => {
       await expect(
         prisma.ticket.create({
-          data: { title: 'Órfão', description: 'Descrição', clientId: 99999 },
+          data: {
+            companyId: TEST_COMPANY_ID,
+            title: 'Órfão',
+            description: 'Descrição',
+            clientId: 99999,
+          },
         }),
       ).rejects.toThrow(/Foreign key constraint|constraint/i);
     });
@@ -334,6 +373,7 @@ describe('Contrato do schema legado', () => {
       const { client, technician } = await seedBaseUsers(prisma);
       const ticket = await prisma.ticket.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           title: 'Com técnico',
           description: 'Descrição',
           clientId: client.id,
@@ -351,6 +391,7 @@ describe('Contrato do schema legado', () => {
       const systemModule = await seedModule(prisma, 'Estoque');
       const ticket = await prisma.ticket.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           title: 'Com módulo',
           description: 'Descrição',
           clientId: client.id,
@@ -366,7 +407,12 @@ describe('Contrato do schema legado', () => {
     it('exclui as atividades em cascata ao excluir o chamado', async () => {
       const { client, technician } = await seedBaseUsers(prisma);
       const ticket = await prisma.ticket.create({
-        data: { title: 'Chamado', description: 'Descrição', clientId: client.id },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Chamado',
+          description: 'Descrição',
+          clientId: client.id,
+        },
       });
       await prisma.activity.create({
         data: {
@@ -386,7 +432,12 @@ describe('Contrato do schema legado', () => {
     it('bloqueia exclusão de usuário com chamados vinculados', async () => {
       const { client } = await seedBaseUsers(prisma);
       await prisma.ticket.create({
-        data: { title: 'Chamado', description: 'Descrição', clientId: client.id },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Chamado',
+          description: 'Descrição',
+          clientId: client.id,
+        },
       });
 
       await expect(prisma.user.delete({ where: { id: client.id } })).rejects.toThrow(
@@ -397,7 +448,12 @@ describe('Contrato do schema legado', () => {
     it('bloqueia exclusão de usuário com atividades vinculadas', async () => {
       const { client, technician } = await seedBaseUsers(prisma);
       const ticket = await prisma.ticket.create({
-        data: { title: 'Chamado', description: 'Descrição', clientId: client.id },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Chamado',
+          description: 'Descrição',
+          clientId: client.id,
+        },
       });
       await prisma.activity.create({
         data: {
@@ -419,6 +475,7 @@ describe('Contrato do schema legado', () => {
       const systemModule = await seedModule(prisma);
       await prisma.ticket.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           title: 'Chamado',
           description: 'Descrição',
           clientId: client.id,
@@ -438,6 +495,7 @@ describe('Contrato do schema legado', () => {
           email: 'livre@example.com',
           passwordHash: FIXTURE_PASSWORD_HASH,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       });
       await prisma.user.delete({ where: { id: user.id } });
@@ -451,6 +509,7 @@ describe('Contrato do schema legado', () => {
           email: 'sessao@example.com',
           passwordHash: FIXTURE_PASSWORD_HASH,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       });
       await prisma.refreshToken.create({
@@ -470,7 +529,12 @@ describe('Contrato do schema legado', () => {
     it('grava hora de parede da atividade byte a byte como o legado', async () => {
       const { client, technician } = await seedBaseUsers(prisma);
       const ticket = await prisma.ticket.create({
-        data: { title: 'Chamado', description: 'Descrição', clientId: client.id },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Chamado',
+          description: 'Descrição',
+          clientId: client.id,
+        },
       });
 
       // "UTC fictício": 2026-03-10T08:30 de parede em São Paulo.
@@ -497,7 +561,12 @@ describe('Contrato do schema legado', () => {
       // Sessão deliberadamente em outro fuso: o default deve continuar UTC.
       await prisma.$executeRawUnsafe(`SET TIME ZONE 'America/Sao_Paulo'`);
       const ticket = await prisma.ticket.create({
-        data: { title: 'Chamado', description: 'Descrição', clientId: client.id },
+        data: {
+          companyId: TEST_COMPANY_ID,
+          title: 'Chamado',
+          description: 'Descrição',
+          clientId: client.id,
+        },
       });
       await prisma.$executeRawUnsafe(`SET TIME ZONE 'UTC'`);
 
@@ -517,6 +586,7 @@ describe('Contrato do schema legado', () => {
           email: 'legado@example.com',
           passwordHash: FIXTURE_PASSWORD_HASH,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       });
 
@@ -531,6 +601,7 @@ describe('Contrato do schema legado', () => {
           email: 'novo@example.com',
           passwordHash: FIXTURE_PASSWORD_HASH,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
       });
 
@@ -542,6 +613,7 @@ describe('Contrato do schema legado', () => {
     it('preserva centavos exatos em amount e paid_hours', async () => {
       const payment = await prisma.paymentRecord.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           paidAt: new Date(Date.UTC(2026, 2, 10)),
           amount: '1234.56',
           paidHours: '10.25',
@@ -557,6 +629,7 @@ describe('Contrato do schema legado', () => {
     it('arredonda para 2 casas na escala da coluna', async () => {
       const payment = await prisma.paymentRecord.create({
         data: {
+          companyId: TEST_COMPANY_ID,
           paidAt: new Date(Date.UTC(2026, 2, 10)),
           amount: '0.005',
           paidHours: '0.004',

@@ -33,6 +33,16 @@ const mockUser = {
   mustChangePassword: false,
 }
 
+jest.mock('../context/CompanyProvider', () => ({
+  CompanyProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useCompany: () => ({
+    companies: [],
+    activeCompany: null,
+    setActiveCompany: jest.fn(),
+    isReady: true,
+  }),
+}))
+
 jest.mock('../context/AuthProvider', () => ({
   useAuth: () => ({ user: mockUser, signOut: mockSignOut }),
 }))

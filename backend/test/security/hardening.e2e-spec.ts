@@ -11,7 +11,7 @@ import request from 'supertest';
 import { PasswordService } from '../../src/auth/password/password.service';
 import { CORRELATION_ID_HEADER } from '../../src/common/observability/request-context';
 import { API, createTestHarness } from '../app-harness';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 describe('Endurecimento (Fase 11)', () => {
   let app: INestApplication;
@@ -261,6 +261,7 @@ describe('Endurecimento (Fase 11)', () => {
           email: 'novo@example.com',
           password: 'Senha@123',
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         })
         .expect(201);
 
@@ -292,6 +293,7 @@ describe('Endurecimento (Fase 11)', () => {
           email: 'efemero@example.com',
           password: 'Senha@123',
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         })
         .expect(201);
 
@@ -326,6 +328,7 @@ describe('Endurecimento (Fase 11)', () => {
           email: 'alguem@example.com',
           password: 'SenhaSecreta@999',
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         })
         .expect(201);
 
@@ -428,6 +431,7 @@ describe('Endurecimento (Fase 11)', () => {
           email: 'editavel@example.com',
           password: PASSWORD,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         })
         .expect(201);
 
@@ -481,7 +485,13 @@ describe('Endurecimento (Fase 11)', () => {
       const response = await request(app.getHttpServer())
         .post(`${API}/users`)
         .set('Authorization', `Bearer ${superuserToken}`)
-        .send({ name: 'Cliente', email, password: PASSWORD, role: 'client' })
+        .send({
+          name: 'Cliente',
+          email,
+          password: PASSWORD,
+          role: 'client',
+          companyId: TEST_COMPANY_ID,
+        })
         .expect(201);
       return response.body.id;
     }

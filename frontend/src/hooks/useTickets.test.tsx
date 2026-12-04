@@ -32,6 +32,7 @@ const TICKET: Ticket = {
   status: 'aberto',
   statusLabel: 'Em aberto',
   createdAt: '2026-08-14T12:00:00.000Z',
+  companyId: 1,
   client: { id: 1, name: 'Cliente', email: 'cliente@example.com' },
   technician: null,
   systemModule: null,

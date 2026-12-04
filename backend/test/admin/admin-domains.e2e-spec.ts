@@ -1,9 +1,10 @@
+import { SYSTEM_PARAMETER_DEFAULTS } from '../../src/common/domain/legacy-enums';
 import { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { PasswordService } from '../../src/auth/password/password.service';
 import { API, createTestHarness } from '../app-harness';
-import { truncateAll } from '../test-database';
+import { truncateAll, TEST_COMPANY_ID } from '../test-database';
 
 /**
  * Fase 03 — módulos do sistema, parâmetros da empresa e pagamentos.
@@ -43,6 +44,7 @@ describe('Domínios administrativos (Fase 03)', () => {
           email: 'cliente@example.com',
           passwordHash,
           role: 'client',
+          companyId: TEST_COMPANY_ID,
         },
         {
           name: 'Tecnico',
@@ -103,7 +105,7 @@ describe('Domínios administrativos (Fase 03)', () => {
 
       it('técnico comum não ativa nem desativa módulo', async () => {
         const created = await prisma.systemModule.create({
-          data: { name: 'Financeiro' },
+          data: { companyId: TEST_COMPANY_ID, name: 'Financeiro' },
         });
 
         await request(app.getHttpServer())
@@ -128,8 +130,8 @@ describe('Domínios administrativos (Fase 03)', () => {
       it('módulos ativos são legíveis por qualquer autenticado', async () => {
         await prisma.systemModule.createMany({
           data: [
-            { name: 'Ativo', isActive: true },
-            { name: 'Inativo', isActive: false },
+            { companyId: TEST_COMPANY_ID, name: 'Ativo', isActive: true },
+            { companyId: TEST_COMPANY_ID, name: 'Inativo', isActive: false },
           ],
         });
 
@@ -216,16 +218,24 @@ describe('Domínios administrativos (Fase 03)', () => {
       );
 
       it('o banco também impede duplicata case-insensitive', async () => {
-        await prisma.systemModule.create({ data: { name: 'Financeiro' } });
+        await prisma.systemModule.create({
+          data: { companyId: TEST_COMPANY_ID, name: 'Financeiro' },
+        });
         // Índice funcional lower(name), não só a checagem de aplicação.
         await expect(
-          prisma.systemModule.create({ data: { name: 'financeiro' } }),
+          prisma.systemModule.create({
+            data: { companyId: TEST_COMPANY_ID, name: 'financeiro' },
+          }),
         ).rejects.toThrow(/system_module_name_lower_key|constraint/i);
       });
 
       it('lista ordenado por nome', async () => {
         await prisma.systemModule.createMany({
-          data: [{ name: 'Zebra' }, { name: 'Alfa' }, { name: 'Meio' }],
+          data: [
+            { companyId: TEST_COMPANY_ID, name: 'Zebra' },
+            { companyId: TEST_COMPANY_ID, name: 'Alfa' },
+            { companyId: TEST_COMPANY_ID, name: 'Meio' },
+          ],
         });
 
         const response = await request(app.getHttpServer())
@@ -243,8 +253,8 @@ describe('Domínios administrativos (Fase 03)', () => {
       it('filtra por situação', async () => {
         await prisma.systemModule.createMany({
           data: [
-            { name: 'Ativo', isActive: true },
-            { name: 'Inativo', isActive: false },
+            { companyId: TEST_COMPANY_ID, name: 'Ativo', isActive: true },
+            { companyId: TEST_COMPANY_ID, name: 'Inativo', isActive: false },
           ],
         });
 
@@ -266,8 +276,8 @@ describe('Domínios administrativos (Fase 03)', () => {
       it('sem filtro devolve ativos e inativos', async () => {
         await prisma.systemModule.createMany({
           data: [
-            { name: 'Ativo', isActive: true },
-            { name: 'Inativo', isActive: false },
+            { companyId: TEST_COMPANY_ID, name: 'Ativo', isActive: true },
+            { companyId: TEST_COMPANY_ID, name: 'Inativo', isActive: false },
           ],
         });
 
@@ -280,7 +290,7 @@ describe('Domínios administrativos (Fase 03)', () => {
 
       it('alterna a situação (toggle do legado)', async () => {
         const created = await prisma.systemModule.create({
-          data: { name: 'Financeiro', isActive: true },
+          data: { companyId: TEST_COMPANY_ID, name: 'Financeiro', isActive: true },
         });
 
         const first = await request(app.getHttpServer())
@@ -298,7 +308,7 @@ describe('Domínios administrativos (Fase 03)', () => {
 
       it('renomeia o módulo', async () => {
         const created = await prisma.systemModule.create({
-          data: { name: 'Antigo' },
+          data: { companyId: TEST_COMPANY_ID, name: 'Antigo' },
         });
 
         const response = await request(app.getHttpServer())
@@ -311,7 +321,7 @@ describe('Domínios administrativos (Fase 03)', () => {
 
       it('permite ajustar apenas a caixa do próprio nome', async () => {
         const created = await prisma.systemModule.create({
-          data: { name: 'financeiro' },
+          data: { companyId: TEST_COMPANY_ID, name: 'financeiro' },
         });
 
         const response = await request(app.getHttpServer())
@@ -323,8 +333,12 @@ describe('Domínios administrativos (Fase 03)', () => {
       });
 
       it('recusa renomear para nome de outro módulo', async () => {
-        await prisma.systemModule.create({ data: { name: 'Existente' } });
-        const other = await prisma.systemModule.create({ data: { name: 'Outro' } });
+        await prisma.systemModule.create({
+          data: { companyId: TEST_COMPANY_ID, name: 'Existente' },
+        });
+        const other = await prisma.systemModule.create({
+          data: { companyId: TEST_COMPANY_ID, name: 'Outro' },
+        });
 
         await request(app.getHttpServer())
           .patch(`${API}/system-modules/${other.id}`)
@@ -346,7 +360,9 @@ describe('Domínios administrativos (Fase 03)', () => {
       });
 
       it('exclui módulo sem chamados', async () => {
-        const created = await prisma.systemModule.create({ data: { name: 'Livre' } });
+        const created = await prisma.systemModule.create({
+          data: { companyId: TEST_COMPANY_ID, name: 'Livre' },
+        });
 
         await request(app.getHttpServer())
           .delete(`${API}/system-modules/${created.id}`)
@@ -358,13 +374,14 @@ describe('Domínios administrativos (Fase 03)', () => {
 
       it('recusa excluir módulo com chamados vinculados', async () => {
         const systemModule = await prisma.systemModule.create({
-          data: { name: 'Em uso' },
+          data: { companyId: TEST_COMPANY_ID, name: 'Em uso' },
         });
         const client = await prisma.user.findUniqueOrThrow({
           where: { email: 'cliente@example.com' },
         });
         await prisma.ticket.create({
           data: {
+            companyId: TEST_COMPANY_ID,
             title: 'Chamado',
             description: 'Descrição',
             clientId: client.id,
@@ -432,18 +449,17 @@ describe('Domínios administrativos (Fase 03)', () => {
           .set('Authorization', `Bearer ${superuserToken}`)
           .expect(200);
 
-        expect(response.body).toEqual({
+        expect(response.body).toMatchObject({
           companyName: 'Hope Desk',
           companyAddress: 'Endereço não informado',
           companyLogo: '',
           companyLogoDark: '',
-          monthlyHoursAllowance: '16',
-          activityHourlyRate: '0',
-          hoursBankClosingDate: '2000-01-01',
         });
+        // Parâmetros de contrato são da empresa, não globais.
+        expect(response.body.monthlyHoursAllowance).toBeUndefined();
       });
 
-      it('cria as 7 chaves na primeira leitura (ensure_system_parameters)', async () => {
+      it('cria todas as chaves na primeira leitura (ensure_system_parameters)', async () => {
         await request(app.getHttpServer())
           .get(`${API}/parameters`)
           .set('Authorization', `Bearer ${superuserToken}`)
@@ -453,15 +469,9 @@ describe('Domínios administrativos (Fase 03)', () => {
           select: { key: true },
           orderBy: { key: 'asc' },
         });
-        expect(keys.map((k) => k.key)).toEqual([
-          'activity_hourly_rate',
-          'company_address',
-          'company_logo',
-          'company_logo_dark',
-          'company_name',
-          'hours_bank_closing_date',
-          'monthly_hours_allowance',
-        ]);
+        expect(keys.map((k) => k.key)).toEqual(
+          Object.keys(SYSTEM_PARAMETER_DEFAULTS).sort(),
+        );
       });
 
       it('valor vazio no banco cai para o default, como get_system_parameter', async () => {
@@ -501,21 +511,14 @@ describe('Domínios administrativos (Fase 03)', () => {
             companyAddress: 'Rua Nova, 123',
             companyLogo: 'https://example.com/logo.png',
             companyLogoDark: 'logo-dark.png',
-            monthlyHoursAllowance: '20',
-            activityHourlyRate: '150,75',
-            hoursBankClosingDate: '2026-01-15',
           })
           .expect(200);
 
-        expect(response.body).toEqual({
+        expect(response.body).toMatchObject({
           companyName: 'Nova Empresa',
           companyAddress: 'Rua Nova, 123',
           companyLogo: 'https://example.com/logo.png',
           companyLogoDark: 'logo-dark.png',
-          // Sempre 2 casas, como f"{value:.2f}" do legado.
-          monthlyHoursAllowance: '20.00',
-          activityHourlyRate: '150.75',
-          hoursBankClosingDate: '2026-01-15',
         });
       });
 
@@ -533,85 +536,6 @@ describe('Domínios administrativos (Fase 03)', () => {
 
         expect(response.body.companyName).toBe('Só o Nome');
         expect(response.body.companyAddress).toBe('Endereço não informado');
-      });
-
-      it.each([
-        ['16', '16.00'],
-        ['16,5', '16.50'],
-        ['16.5', '16.50'],
-        ['0', '0.00'],
-        ['8,25', '8.25'],
-        ['100', '100.00'],
-      ])('aceita franquia "%s" e grava "%s"', async (input, expected) => {
-        const response = await request(app.getHttpServer())
-          .patch(`${API}/parameters`)
-          .set('Authorization', `Bearer ${superuserToken}`)
-          .send({ monthlyHoursAllowance: input })
-          .expect(200);
-
-        expect(response.body.monthlyHoursAllowance).toBe(expected);
-      });
-
-      it.each([
-        ['negativo', '-1'],
-        ['texto', 'abc'],
-        ['vazio', ''],
-        ['dois separadores', '1,2,3'],
-      ])('recusa franquia inválida: %s', async (_label, value) => {
-        await request(app.getHttpServer())
-          .patch(`${API}/parameters`)
-          .set('Authorization', `Bearer ${superuserToken}`)
-          .send({ monthlyHoursAllowance: value })
-          .expect(400);
-      });
-
-      it.each([
-        ['150', '150.00'],
-        ['150,75', '150.75'],
-        ['0', '0.00'],
-      ])('aceita valor/hora "%s" e grava "%s"', async (input, expected) => {
-        const response = await request(app.getHttpServer())
-          .patch(`${API}/parameters`)
-          .set('Authorization', `Bearer ${superuserToken}`)
-          .send({ activityHourlyRate: input })
-          .expect(200);
-
-        expect(response.body.activityHourlyRate).toBe(expected);
-      });
-
-      it.each([
-        ['negativo', '-1'],
-        ['texto', 'abc'],
-        ['vazio', ''],
-        ['dois separadores', '1,2,3'],
-      ])('recusa valor/hora inválido: %s', async (_label, value) => {
-        await request(app.getHttpServer())
-          .patch(`${API}/parameters`)
-          .set('Authorization', `Bearer ${superuserToken}`)
-          .send({ activityHourlyRate: value })
-          .expect(400);
-      });
-
-      it.each([
-        ['formato errado', '15/01/2026'],
-        ['dia inexistente', '2026-02-30'],
-        ['mês inválido', '2026-13-01'],
-        ['texto', 'amanhã'],
-      ])('recusa data de fechamento inválida: %s', async (_label, value) => {
-        await request(app.getHttpServer())
-          .patch(`${API}/parameters`)
-          .set('Authorization', `Bearer ${superuserToken}`)
-          .send({ hoursBankClosingDate: value })
-          .expect(400);
-      });
-
-      it('aceita 29 de fevereiro em ano bissexto', async () => {
-        const response = await request(app.getHttpServer())
-          .patch(`${API}/parameters`)
-          .set('Authorization', `Bearer ${superuserToken}`)
-          .send({ hoursBankClosingDate: '2028-02-29' })
-          .expect(200);
-        expect(response.body.hoursBankClosingDate).toBe('2028-02-29');
       });
 
       it('recusa nome e endereço vazios', async () => {
@@ -647,6 +571,146 @@ describe('Domínios administrativos (Fase 03)', () => {
   });
 
   // =========================================================================
+  describe('empresas e parâmetros do contrato', () => {
+    it('técnico lista; só superuser cadastra', async () => {
+      const list = await request(app.getHttpServer())
+        .get(`${API}/companies`)
+        .set('Authorization', `Bearer ${technicianToken}`)
+        .expect(200);
+      expect(list.body).toEqual([
+        {
+          id: TEST_COMPANY_ID,
+          name: 'Empresa Teste',
+          monthlyHoursAllowance: '16.00',
+          activityHourlyRate: '0.00',
+          hoursBankClosingDate: '2000-01-01',
+        },
+      ]);
+
+      await request(app.getHttpServer())
+        .post(`${API}/companies`)
+        .set('Authorization', `Bearer ${technicianToken}`)
+        .send({ name: 'Outra' })
+        .expect(403);
+      await request(app.getHttpServer())
+        .get(`${API}/companies`)
+        .set('Authorization', `Bearer ${clientToken}`)
+        .expect(403);
+    });
+
+    it('cadastra, recusa nome repetido e só exclui sem vínculos', async () => {
+      const created = await request(app.getHttpServer())
+        .post(`${API}/companies`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .send({
+          name: 'Outra',
+          monthlyHoursAllowance: '20',
+          activityHourlyRate: '150,75',
+        })
+        .expect(201);
+      expect(created.body).toMatchObject({
+        name: 'Outra',
+        monthlyHoursAllowance: '20.00',
+        activityHourlyRate: '150.75',
+      });
+
+      await request(app.getHttpServer())
+        .post(`${API}/companies`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .send({ name: 'Outra' })
+        .expect(409);
+
+      // A empresa de teste tem o cliente da fixture.
+      await request(app.getHttpServer())
+        .delete(`${API}/companies/${TEST_COMPANY_ID}`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .expect(409);
+      await request(app.getHttpServer())
+        .delete(`${API}/companies/${created.body.id}`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .expect(204);
+    });
+
+    it.each([
+      ['16', '16.00'],
+      ['16,5', '16.50'],
+      ['16.5', '16.50'],
+      ['0', '0.00'],
+      ['8,25', '8.25'],
+      ['100', '100.00'],
+    ])('aceita franquia "%s" e grava "%s"', async (input, expected) => {
+      const response = await request(app.getHttpServer())
+        .patch(`${API}/companies/${TEST_COMPANY_ID}`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .send({ monthlyHoursAllowance: input })
+        .expect(200);
+
+      expect(response.body.monthlyHoursAllowance).toBe(expected);
+    });
+
+    it.each([
+      ['negativo', '-1'],
+      ['texto', 'abc'],
+      ['vazio', ''],
+      ['dois separadores', '1,2,3'],
+    ])('recusa franquia inválida: %s', async (_label, value) => {
+      await request(app.getHttpServer())
+        .patch(`${API}/companies/${TEST_COMPANY_ID}`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .send({ monthlyHoursAllowance: value })
+        .expect(400);
+    });
+
+    it.each([
+      ['150', '150.00'],
+      ['150,75', '150.75'],
+      ['0', '0.00'],
+    ])('aceita valor/hora "%s" e grava "%s"', async (input, expected) => {
+      const response = await request(app.getHttpServer())
+        .patch(`${API}/companies/${TEST_COMPANY_ID}`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .send({ activityHourlyRate: input })
+        .expect(200);
+
+      expect(response.body.activityHourlyRate).toBe(expected);
+    });
+
+    it.each([
+      ['negativo', '-1'],
+      ['texto', 'abc'],
+      ['vazio', ''],
+      ['dois separadores', '1,2,3'],
+    ])('recusa valor/hora inválido: %s', async (_label, value) => {
+      await request(app.getHttpServer())
+        .patch(`${API}/companies/${TEST_COMPANY_ID}`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .send({ activityHourlyRate: value })
+        .expect(400);
+    });
+
+    it.each([
+      ['formato errado', '15/01/2026'],
+      ['dia inexistente', '2026-02-30'],
+      ['mês inválido', '2026-13-01'],
+      ['texto', 'amanhã'],
+    ])('recusa data de fechamento inválida: %s', async (_label, value) => {
+      await request(app.getHttpServer())
+        .patch(`${API}/companies/${TEST_COMPANY_ID}`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .send({ hoursBankClosingDate: value })
+        .expect(400);
+    });
+
+    it('aceita 29 de fevereiro em ano bissexto', async () => {
+      const response = await request(app.getHttpServer())
+        .patch(`${API}/companies/${TEST_COMPANY_ID}`)
+        .set('Authorization', `Bearer ${superuserToken}`)
+        .send({ hoursBankClosingDate: '2028-02-29' })
+        .expect(200);
+      expect(response.body.hoursBankClosingDate).toBe('2028-02-29');
+    });
+  });
+
   describe('pagamentos', () => {
     describe('autorização — superuser-only', () => {
       it.each([
@@ -674,7 +738,12 @@ describe('Domínios administrativos (Fase 03)', () => {
 
       it('técnico comum não exclui pagamento', async () => {
         const payment = await prisma.paymentRecord.create({
-          data: { paidAt: new Date(Date.UTC(2026, 6, 15)), amount: 100, paidHours: 5 },
+          data: {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 6, 15)),
+            amount: 100,
+            paidHours: 5,
+          },
         });
 
         await request(app.getHttpServer())
@@ -832,9 +901,24 @@ describe('Domínios administrativos (Fase 03)', () => {
       beforeEach(async () => {
         await prisma.paymentRecord.createMany({
           data: [
-            { paidAt: new Date(Date.UTC(2026, 0, 15)), amount: 100, paidHours: 1 },
-            { paidAt: new Date(Date.UTC(2026, 5, 15)), amount: 200, paidHours: 2 },
-            { paidAt: new Date(Date.UTC(2026, 6, 15)), amount: 300, paidHours: 3 },
+            {
+              companyId: TEST_COMPANY_ID,
+              paidAt: new Date(Date.UTC(2026, 0, 15)),
+              amount: 100,
+              paidHours: 1,
+            },
+            {
+              companyId: TEST_COMPANY_ID,
+              paidAt: new Date(Date.UTC(2026, 5, 15)),
+              amount: 200,
+              paidHours: 2,
+            },
+            {
+              companyId: TEST_COMPANY_ID,
+              paidAt: new Date(Date.UTC(2026, 6, 15)),
+              amount: 300,
+              paidHours: 3,
+            },
           ],
         });
       });
@@ -905,7 +989,12 @@ describe('Domínios administrativos (Fase 03)', () => {
     describe('exclusão', () => {
       it('exclui pagamento (superuser)', async () => {
         const payment = await prisma.paymentRecord.create({
-          data: { paidAt: new Date(Date.UTC(2026, 6, 15)), amount: 100, paidHours: 5 },
+          data: {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2026, 6, 15)),
+            amount: 100,
+            paidHours: 5,
+          },
         });
 
         await request(app.getHttpServer())
@@ -920,7 +1009,12 @@ describe('Domínios administrativos (Fase 03)', () => {
         // Contraste deliberado com chamados e atividades, que só o mês corrente
         // permite a técnico comum. Ver LEGACY_CONTRACTS.md §6.4.
         const payment = await prisma.paymentRecord.create({
-          data: { paidAt: new Date(Date.UTC(2020, 0, 1)), amount: 100, paidHours: 5 },
+          data: {
+            companyId: TEST_COMPANY_ID,
+            paidAt: new Date(Date.UTC(2020, 0, 1)),
+            amount: 100,
+            paidHours: 5,
+          },
         });
 
         await request(app.getHttpServer())

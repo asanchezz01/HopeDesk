@@ -6,6 +6,7 @@
 //   módulos    → `@RequiresSuperuser()` por método (exceto `/active`)
 //   parâmetros → leitura pública a autenticados; `GET /` e `PATCH` só superuser
 //   pagamentos → `@RequiresSuperuser()` na CLASSE inteira
+//   empresas   → técnico lista (seletor); cadastro só superuser
 //
 // Foi exatamente esse ponto que a Fase 03 corrigiu: as três áreas
 // administrativas exigem `is_superuser`, não `technician`. Gestão de usuários é
@@ -40,6 +41,8 @@ export interface CreateUserInput {
   email: string
   password: string
   role: UserRole
+  /** Obrigatória para cliente; a API ignora para técnico. */
+  companyId?: number
   /** Só superuser pode conceder. */
   isSuperuser?: boolean
   mustChangePassword?: boolean
@@ -50,6 +53,7 @@ export interface UpdateUserInput {
   email?: string
   password?: string
   role?: UserRole
+  companyId?: number
   isSuperuser?: boolean
   mustChangePassword?: boolean
 }
@@ -134,12 +138,6 @@ export interface BrandColors {
 export interface CompanyParameters extends PublicCompanyParameters, BrandColors {
   /** Logo exclusiva dos relatórios PDF. */
   reportLogo: string
-  /** String, não número: gravado com 2 casas, como `f"{value:.2f}"` do legado. */
-  monthlyHoursAllowance: string
-  /** Valor cobrado por hora no relatório de atividades. */
-  activityHourlyRate: string
-  /** `AAAA-MM-DD`. */
-  hoursBankClosingDate: string
 }
 
 export interface UpdateParametersInput extends Partial<BrandColors> {
@@ -148,11 +146,6 @@ export interface UpdateParametersInput extends Partial<BrandColors> {
   companyName?: string
   companyAddress?: string
   // A logo é tratada por upload (`uploadLogo`/`removeLogo`), não por texto.
-  /** Aceita vírgula decimal, como o legado. Separador de milhar é rejeitado. */
-  monthlyHoursAllowance?: string
-  /** Aceita vírgula decimal. Separador de milhar é rejeitado. */
-  activityHourlyRate?: string
-  hoursBankClosingDate?: string
 }
 
 /** Payload do upload da logo em base64 (evita multipart no stack atual). */
@@ -266,4 +259,32 @@ export const paymentsApi = {
 
   /** Sem janela temporal, ao contrário de chamados e atividades (§6.4). */
   remove: (id: number) => request<void>(`/payments/${id}`, { method: 'DELETE' }),
+}
+
+// ---------------------------------------------------------------------------
+// Empresas atendidas e parâmetros do contrato
+// ---------------------------------------------------------------------------
+
+export interface Company {
+  id: number
+  name: string
+  /** String, não número: gravado com 2 casas. */
+  monthlyHoursAllowance: string
+  /** Valor cobrado por hora no relatório de atividades. */
+  activityHourlyRate: string
+  /** `AAAA-MM-DD`. */
+  hoursBankClosingDate: string
+}
+
+/** Franquia e valor/hora aceitam vírgula decimal; separador de milhar é rejeitado. */
+export type CompanyInput = Partial<Omit<Company, 'id'>>
+
+export const companiesApi = {
+  list: () => request<Company[]>('/companies'),
+  create: (input: CompanyInput & { name: string }) =>
+    request<Company>('/companies', { method: 'POST', body: input }),
+  update: (id: number, input: CompanyInput) =>
+    request<Company>(`/companies/${id}`, { method: 'PATCH', body: input }),
+  /** A API recusa (409) empresa com usuários, chamados, módulos ou pagamentos. */
+  remove: (id: number) => request<void>(`/companies/${id}`, { method: 'DELETE' }),
 }

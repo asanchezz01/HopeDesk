@@ -9,6 +9,8 @@ export interface AccessTokenPayload {
   isSuperuser: boolean;
   /** Obriga a troca de senha antes de usar o resto da API. */
   mustChangePassword: boolean;
+  /** Empresa do cliente; `null` para técnico. */
+  companyId: number | null;
   type: 'access';
 }
 
@@ -30,6 +32,12 @@ export interface AuthenticatedUser {
   role: UserRole;
   isSuperuser: boolean;
   mustChangePassword: boolean;
+  /**
+   * Empresa ATIVA da requisição. Cliente: a dele, vinda do token — não há como
+   * trocar. Técnico: a escolhida no seletor (cabeçalho `X-Company-Id`), ou
+   * `null` quando não informou. Use `activeCompanyId()` para exigir uma.
+   */
+  companyId: number | null;
 }
 
 export function isTechnician(user: AuthenticatedUser): boolean {
