@@ -157,7 +157,31 @@ export default function TicketDetail() {
   }
 
   return (
-    <AppShell title={`Chamado #${data.id}`}>
+    <AppShell
+      title={`Chamado #${data.id}`}
+      action={
+        (canEdit || canDelete) && (
+          <View style={styles.actions}>
+            {canEdit && (
+              <Button
+                title="Editar"
+                variant="secondary"
+                icon="pen"
+                onPress={() => router.push(`/tickets/${data.id}/edit`)}
+              />
+            )}
+            {canDelete && (
+              <Button
+                title="Excluir"
+                variant="dangerSoft"
+                icon="trash"
+                onPress={() => setConfirmDeleteTicket(true)}
+              />
+            )}
+          </View>
+        )
+      }
+    >
       {/* As informações são o primeiro bloco de leitura; Atividades vem em
           seguida, também em largura total, para acomodar conteúdo variável. */}
       <View style={styles.stack}>
@@ -208,25 +232,6 @@ export default function TicketDetail() {
               />
             </View>
           )}
-
-          <View style={styles.actions}>
-            {canEdit && (
-              <Button
-                title="Editar"
-                variant="secondary"
-                icon="pen"
-                onPress={() => router.push(`/tickets/${data.id}/edit`)}
-              />
-            )}
-            {canDelete && (
-              <Button
-                title="Excluir"
-                variant="dangerSoft"
-                icon="trash"
-                onPress={() => setConfirmDeleteTicket(true)}
-              />
-            )}
-          </View>
 
           {canEdit && !canDelete && (
             // Explicar por que o botão não está aí evita o suporte receber
@@ -408,8 +413,9 @@ const styles = StyleSheet.create({
   factLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   factValue: { fontSize: 15 },
   factHint: { fontSize: 12 },
-  statusControl: { marginTop: 18 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 6, flexWrap: 'wrap' },
+  // Uma lista de quatro situações não precisa de 1100px de campo.
+  statusControl: { marginTop: 18, maxWidth: 320 },
+  actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   note: { marginTop: 10, fontSize: 12, lineHeight: 18 },
   sectionHeader: {
     flexDirection: 'row',

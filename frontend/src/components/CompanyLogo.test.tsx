@@ -45,6 +45,16 @@ describe('CompanyLogo', () => {
     unmount()
   })
 
+  it('mostra o nome da marca só ao lado do monograma, nunca ao lado da imagem', () => {
+    // A imagem já traz o nome desenhado: repeti-lo em texto ao lado é ruído.
+    const { unmount } = renderWithTheme(<CompanyLogo size={40} title="Hope Desk" />)
+    expect(screen.getByText('Hope Desk')).toBeTruthy()
+    unmount()
+
+    renderWithTheme(<CompanyLogo src="https://exemplo.com/logo.png" size={40} title="Hope Desk" />)
+    expect(screen.queryByText('Hope Desk')).toBeNull()
+  })
+
   it('respeita o tamanho pedido', () => {
     const { unmount } = renderWithTheme(<CompanyLogo size={72} />)
     const view = screen.getByLabelText('Marca Hope Desk')

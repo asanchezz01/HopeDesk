@@ -223,33 +223,35 @@ export default function TicketsScreen() {
           />
         </View>
       </View>
-
-      {/* As ações da tela fecham o cartão de filtros, separadas por um filete.
-          Ficavam soltas acima dele, disputando a primeira linha da tela com a
-          contagem — e o que abre a tela tem de ser o recorte, não o botão. */}
-      <View style={[styles.filterActions, { borderTopColor: theme.border }]}>
-        <View style={isMobile ? styles.actionCell : undefined}>
-          {/* O demonstrativo é mensal; sem mês concreto não há o que exportar. */}
-          <Button
-            title="Exportar PDF"
-            variant="secondary"
-            icon="file-pdf"
-            disabled={!concreteMonth}
-            loading={pdf.isPending}
-            onPress={downloadPdf}
-            full={isMobile}
-          />
-        </View>
-        <View style={isMobile ? styles.actionCell : undefined}>
-          <Button
-            title="Novo chamado"
-            icon="plus"
-            onPress={() => router.push('/tickets/new')}
-            full={isMobile}
-          />
-        </View>
-      </View>
     </Card>
+  )
+
+  // Ações da tela no cabeçalho, à direita do título: é onde a retaguarda
+  // inteira as procura. No celular elas descem para baixo do título e dividem
+  // a linha.
+  const actions = (
+    <View style={[styles.actions, isMobile && styles.actionsMobile]}>
+      <View style={isMobile ? styles.actionCell : undefined}>
+        {/* O demonstrativo é mensal; sem mês concreto não há o que exportar. */}
+        <Button
+          title="Exportar PDF"
+          variant="secondary"
+          icon="file-pdf"
+          disabled={!concreteMonth}
+          loading={pdf.isPending}
+          onPress={downloadPdf}
+          full={isMobile}
+        />
+      </View>
+      <View style={isMobile ? styles.actionCell : undefined}>
+        <Button
+          title="Novo chamado"
+          icon="plus"
+          onPress={() => router.push('/tickets/new')}
+          full={isMobile}
+        />
+      </View>
+    </View>
   )
 
   // Cartão-resumo do dashboard do legado. Com mês concreto, os três números
@@ -351,17 +353,17 @@ export default function TicketsScreen() {
           flat
           style={stacked}
           accent={theme.muted}
-          label="Total de horas no grid"
+          label="Horas dos chamados listados"
           icon="list-check"
           value={summary ? formatHours(summary.gridTotalHours) : list.isLoading ? '…' : '—'}
-          hint="Soma dos chamados listados, todas as páginas"
+          hint="Soma de todas as páginas"
         />
       </View>
     </View>
   )
 
   return (
-    <AppShell title="Chamados" scroll={false}>
+    <AppShell title="Chamados" scroll={false} action={actions}>
       <FlatList
         // Trocar `numColumns` em uma FlatList já montada é um erro em tempo de
         // execução no React Native; a `key` força a remontagem ao girar a tela
@@ -464,17 +466,10 @@ const styles = StyleSheet.create({
   // Mais ar antes da lista que entre filtros e totais: filtros + totais são um
   // bloco só (o recorte e o que ele soma); os cartões de chamado, outro.
   header: { gap: 12, marginBottom: 24 },
-  filterActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: 1,
-  },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  actionsMobile: { width: '100%' },
   // No celular os botões dividem a linha em vez de encolherem até o rótulo
-  // quebrar; abaixo de 300px de cartão eles empilham sozinhos pelo `minWidth`.
+  // quebrar; abaixo de 300px eles empilham sozinhos pelo `minWidth`.
   actionCell: { flexGrow: 1, flexBasis: 150, minWidth: 0 },
   summaryBand: { borderWidth: 1, borderRadius: Radius.xl, overflow: 'hidden' },
   summaryRowWide: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -1 },

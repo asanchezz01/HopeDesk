@@ -80,8 +80,9 @@ export default function LogoField({
         <View style={styles.actions}>
           {onUpload ? (
             <Button
-              title="Escolher arquivo"
+              title="Trocar logo"
               variant="secondary"
+              icon="upload"
               accessibilityLabel="Escolher nova logo"
               loading={busy}
               disabled={busy}
@@ -94,8 +95,9 @@ export default function LogoField({
           )}
           {hasLogo && onRemove && (
             <Button
-              title="Tirar logo"
+              title="Remover"
               variant="dangerSoft"
+              icon="trash"
               accessibilityLabel="Remover logo da empresa"
               loading={removeBusy}
               disabled={removeBusy}
@@ -119,6 +121,7 @@ const styles = {
   label: { fontSize: 14, fontWeight: '700' } as const,
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 16,
   } as const,
@@ -138,7 +141,9 @@ const styles = {
     justifyContent: 'center',
   } as const,
   placeholderText: { fontSize: 22, fontWeight: '800', letterSpacing: 1 } as const,
-  actions: { flexGrow: 1, gap: 8 } as const,
+  // Botões do tamanho do rótulo, lado a lado: esticados na largura da tela
+  // viravam duas faixas de 900px para duas ações pequenas.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const,
   hint: { fontSize: 13, fontWeight: '600' } as const,
   error: { fontSize: 13, fontWeight: '600' } as const,
 }

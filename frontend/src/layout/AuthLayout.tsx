@@ -27,7 +27,6 @@ interface AuthLayoutProps {
   subtitle?: string
   children: React.ReactNode
   footer?: React.ReactNode
-  showBrandName?: boolean
 }
 
 const DESTAQUES: {
@@ -52,13 +51,7 @@ const DESTAQUES: {
   },
 ]
 
-export default function AuthLayout({
-  title,
-  subtitle,
-  children,
-  footer,
-  showBrandName = true,
-}: AuthLayoutProps) {
+export default function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProps) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const logoUrl = useCompanyLogo()
@@ -80,9 +73,16 @@ export default function AuthLayout({
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <CompanyLogo size={56} imageWidth={190} src={logoUrl} />
-        {showBrandName && headerTitle !== '' && (
-          <Text style={[styles.brand, { color: theme.textPrimary }]}>{headerTitle}</Text>
+        {/* No desktop a marca já está no painel ao lado; repetir aqui seria a
+            terceira vez na mesma tela. */}
+        {!isDesktop && (
+          <CompanyLogo
+            size={56}
+            imageWidth={190}
+            src={logoUrl}
+            title={headerTitle}
+            titleStyle={[styles.brand, { color: theme.textPrimary }]}
+          />
         )}
 
         <Card style={styles.card}>
@@ -100,21 +100,24 @@ export default function AuthLayout({
 }
 
 /**
- * Metade esquerda: azul-noite com dois halos frios, a mesma noite do HopeCash e
- * do HopeNoc. Não tem tema — é sempre escura, como no padrão, porque é uma
- * superfície de marca e não uma superfície de leitura.
+ * Metade esquerda: o azul-noite do HopeCash e do HopeNoc. Não tem tema — é
+ * sempre escura, como no padrão, porque é uma superfície de marca e não uma
+ * superfície de leitura.
  */
 function PainelDeMarca({ titulo }: { titulo: string }) {
+  // O painel é sempre escuro, então a logo é sempre a versão para fundo escuro.
+  const logoUrl = useCompanyLogo('dark')
   return (
     <View style={styles.brandSide}>
-      <View style={styles.haloVerde} />
-      <View style={styles.haloAzul} />
-
       <View style={styles.brandTop}>
-        <View style={styles.brandTile}>
-          <Text style={styles.brandTileText}>H</Text>
-        </View>
-        {titulo !== '' && <Text style={styles.brandSideName}>{titulo}</Text>}
+        <CompanyLogo
+          size={44}
+          imageWidth={170}
+          src={logoUrl}
+          align="left"
+          title={titulo}
+          titleStyle={styles.brandSideName}
+        />
       </View>
 
       <View>
@@ -134,7 +137,7 @@ function PainelDeMarca({ titulo }: { titulo: string }) {
         </View>
       </View>
 
-      <Text style={styles.rodape}>Hope Desk · suporte e chamados da NewHope</Text>
+      <Text style={styles.rodape}>Suporte e chamados da NewHope</Text>
     </View>
   )
 }
@@ -146,41 +149,11 @@ const styles = StyleSheet.create({
     maxWidth: '50%',
     justifyContent: 'space-between',
     padding: 48,
-    overflow: 'hidden',
     backgroundColor: slate[950],
-  },
-  // Halos: manchas frias muito discretas em vez de um chapado. A profundidade
-  // vem de camadas de azul — nunca de preto empilhado.
-  haloVerde: {
-    position: 'absolute',
-    top: -96,
-    right: -96,
-    width: 384,
-    height: 384,
-    borderRadius: Radius.full,
-    backgroundColor: brand[500],
-    opacity: 0.12,
-  },
-  haloAzul: {
-    position: 'absolute',
-    bottom: -128,
-    left: -64,
-    width: 384,
-    height: 384,
-    borderRadius: Radius.full,
-    backgroundColor: '#38bdf8',
-    opacity: 0.08,
+    borderRightWidth: 1,
+    borderRightColor: slate[800],
   },
   brandTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  brandTile: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(87,214,161,0.15)',
-  },
-  brandTileText: { fontSize: 18, fontWeight: '800', color: brand[400] },
   brandSideName: { fontSize: 20, fontWeight: '700', letterSpacing: -0.3, color: '#ffffff' },
   pitch: { fontSize: 28, lineHeight: 36, fontWeight: '700', color: '#ffffff', maxWidth: 420 },
   destaques: { marginTop: 32, gap: 20 },

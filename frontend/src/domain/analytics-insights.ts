@@ -1,3 +1,6 @@
+import type { FontAwesome6 } from '@expo/vector-icons'
+import type { ComponentProps } from 'react'
+
 // A faixa de leitura do painel — as frases que o legado montava acima dos
 // gráficos ("o módulo X concentra 40% dos chamados").
 //
@@ -26,7 +29,8 @@ export type InsightTone = 'neutral' | 'attention'
 
 export interface Insight {
   id: string
-  icon: string
+  /** Glyph do FontAwesome6. */
+  icon: ComponentProps<typeof FontAwesome6>['name']
   tone: InsightTone
   parts: InsightPart[]
 }
@@ -52,7 +56,7 @@ export function buildInsights(data: AnalyticsResponse): Insight[] {
     if (topModule && topModule[1] / tickets.length >= CONCENTRATION_FLOOR) {
       insights.push({
         id: 'module-concentration',
-        icon: '◆',
+        icon: 'puzzle-piece',
         tone: 'neutral',
         parts: [
           { text: 'O módulo ' },
@@ -70,7 +74,7 @@ export function buildInsights(data: AnalyticsResponse): Insight[] {
         data.buckets.find((bucket) => bucket.key === topBucket[0])?.label ?? topBucket[0]
       insights.push({
         id: 'peak-bucket',
-        icon: '▲',
+        icon: 'chart-column',
         tone: 'neutral',
         parts: [
           {
@@ -99,7 +103,7 @@ export function buildInsights(data: AnalyticsResponse): Insight[] {
     if (topTech && topTech[1] / totalHours >= CONCENTRATION_FLOOR) {
       insights.push({
         id: 'tech-load',
-        icon: '●',
+        icon: 'user-clock',
         tone: 'neutral',
         parts: [
           { text: topTech[0], emphasis: true },
@@ -118,7 +122,7 @@ export function buildInsights(data: AnalyticsResponse): Insight[] {
   if (data.backlog.total > 0 && data.backlog.oldestDays >= STALE_BACKLOG_DAYS) {
     insights.push({
       id: 'stale-backlog',
-      icon: '!',
+      icon: 'triangle-exclamation',
       tone: 'attention',
       parts: [
         { text: 'O chamado em aberto mais antigo está parado há ' },
@@ -137,7 +141,7 @@ export function buildInsights(data: AnalyticsResponse): Insight[] {
   if (data.monthlyHoursAllowance > 0 && data.accumulatedHours > data.monthlyHoursAllowance) {
     insights.push({
       id: 'allowance-exceeded',
-      icon: '!',
+      icon: 'triangle-exclamation',
       tone: 'attention',
       parts: [
         { text: 'O banco de horas do ciclo está em ' },

@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
   root: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
     paddingBottom: 16,

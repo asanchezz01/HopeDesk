@@ -70,9 +70,11 @@ export default function Button({
       borderColor: theme.primary,
       textColor: theme.primary,
     },
+    // Sem preenchimento em repouso: numa lista de vinte linhas, vinte blocos
+    // vermelhos pesam mais que a ação principal da tela.
     dangerSoft: {
-      background: theme.dangerSoft,
-      borderColor: theme.dangerSoft,
+      background: 'transparent',
+      borderColor: 'transparent',
       textColor: theme.danger,
     },
   }[variant]
@@ -85,7 +87,7 @@ export default function Button({
       : variant === 'outline'
         ? { backgroundColor: theme.primarySoft }
         : variant === 'dangerSoft'
-          ? { borderColor: theme.danger }
+          ? { backgroundColor: theme.dangerSoft }
           : { opacity: 0.9 }
 
   // A sombra verde sob a acao primaria e do padrao da retaguarda, e so no tema

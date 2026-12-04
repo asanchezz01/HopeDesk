@@ -122,14 +122,14 @@ export default function Analytics() {
 
   if (analytics.isError && !data) {
     return (
-      <AppShell title="Painel de Indicadores">
+      <AppShell title="Painel de indicadores">
         <ErrorState error={analytics.error} onRetry={() => void analytics.refetch()} />
       </AppShell>
     )
   }
 
   return (
-    <AppShell title="Painel de Indicadores">
+    <AppShell title="Painel de indicadores">
       {/* Uma linha de filtros, acima de tudo o que ela recorta. Nunca um filtro
           dentro de um card de gráfico: os números têm de concordar entre si. */}
       <Card>
@@ -163,7 +163,7 @@ export default function Analytics() {
             </Text>
           )}
           <Text style={[styles.filterHint, { color: theme.muted }]}>
-            Toque nas fatias, barras e colunas para recortar o painel inteiro.
+            Selecione fatias, barras ou colunas para recortar o painel inteiro.
           </Text>
         </View>
       </Card>
@@ -386,7 +386,7 @@ function Dashboard({
           accent={theme.chartMagnitude}
           label="Chamados no recorte"
           value={formatInteger(kpis.totalTickets)}
-          hint={chips.length > 0 ? 'com o recorte ativo' : data.periodLabel}
+          hint={chips.length > 0 ? 'com o recorte ativo' : 'abertos no período'}
         />
         <StatTile
           accent={statusChartColor('resolvido', isDark)}
@@ -478,7 +478,7 @@ function Dashboard({
       <View style={[styles.grid, wide && styles.gridWide]}>
         <ChartCard
           title="Situação dos chamados"
-          subtitle="Toque numa situação para recortar"
+          subtitle="Selecione uma situação para recortar"
           basis={wide ? 300 : undefined}
         >
           <DonutChart
@@ -540,7 +540,7 @@ function Dashboard({
       <View style={[styles.grid, wide && styles.gridWide]}>
         <ChartCard
           title="Chamados por módulo"
-          subtitle="Toque para recortar"
+          subtitle="Selecione para recortar"
           basis={wide ? 330 : undefined}
         >
           <BarList
@@ -552,7 +552,7 @@ function Dashboard({
 
         <ChartCard
           title="Horas por técnico"
-          subtitle="Toque para recortar"
+          subtitle="Selecione para recortar"
           basis={wide ? 330 : undefined}
         >
           <BarList
@@ -565,7 +565,7 @@ function Dashboard({
         {!isClient && (
           <ChartCard
             title="Chamados por cliente"
-            subtitle="Toque para recortar"
+            subtitle="Selecione para recortar"
             basis={wide ? 330 : undefined}
           >
             <BarList

@@ -15,10 +15,10 @@ import { useIsDark } from '../theme/ThemeContext'
  * segunda visita o navegador pinta a imagem sem rede nenhuma. Depois de trocar
  * ou remover a logo, chame {@link refreshCompanyLogo} para furar esse cache.
  */
-export function useCompanyLogo(): string {
+export function useCompanyLogo(variant?: LogoVariant): string {
   const isDark = useIsDark()
   const urls = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
-  return urls[isDark ? 'dark' : 'light']
+  return urls[variant ?? (isDark ? 'dark' : 'light')]
 }
 
 type LogoVariant = 'light' | 'dark'

@@ -24,7 +24,7 @@ describe('menuItemsFor', () => {
     const items = menuItemsFor(userWith({ role: 'client' }))
 
     expect(visibleLabels(items)).toEqual([
-      'Painel de Indicadores',
+      'Painel de indicadores',
       'Chamados',
       'Relatórios',
       'Trocar senha',
@@ -47,10 +47,9 @@ describe('menuItemsFor', () => {
     const items = menuItemsFor(userWith({ role: 'technician', isSuperuser: true }))
 
     expect(visibleLabels(items)).toEqual([
-      'Painel de Indicadores',
+      'Painel de indicadores',
       'Chamados',
       'Relatórios',
-      'Administração',
       'Empresas',
       'Parâmetros gerais',
       'Módulos do sistema',
@@ -72,7 +71,7 @@ describe('menuItemsFor', () => {
 
   it('sem sessão, não oferece caminho nenhum protegido', () => {
     expect(visibleLabels(menuItemsFor(null))).toEqual([
-      'Painel de Indicadores',
+      'Painel de indicadores',
       'Chamados',
       'Relatórios',
       'Trocar senha',

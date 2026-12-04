@@ -49,9 +49,8 @@ export default function Login() {
   return (
     <AuthLayout
       title="Entrar"
-      subtitle="Acesse com o e-mail cadastrado no Hope Desk."
+      subtitle="Use o e-mail e a senha cadastrados."
       footer={<ThemeToggle />}
-      showBrandName={false}
     >
       <Input
         label="E-mail"

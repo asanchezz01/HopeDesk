@@ -66,14 +66,14 @@ export default function SidebarNav({ user, onSignOut, onNavigate, onClose }: Sid
   return (
     <>
       <View style={[styles.brandRow, { borderBottomColor: theme.border }]}>
-        <CompanyLogo size={36} imageWidth={112} src={logoUrl} />
-        {/* Sem título configurado a logo fica sozinha — é o caso de quem já tem
-            o nome desenhado dentro dela. */}
-        {headerTitle !== '' && (
-          <Text numberOfLines={1} style={[styles.brandName, { color: theme.textPrimary }]}>
-            {headerTitle}
-          </Text>
-        )}
+        <CompanyLogo
+          size={36}
+          imageWidth={112}
+          src={logoUrl}
+          align="left"
+          title={headerTitle}
+          titleStyle={[styles.brandName, { color: theme.textPrimary }]}
+        />
         {onClose && (
           <Pressable
             accessibilityRole="button"

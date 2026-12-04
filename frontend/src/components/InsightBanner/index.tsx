@@ -1,3 +1,4 @@
+import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
@@ -34,9 +35,7 @@ export default function InsightBanner({ insights }: InsightBannerProps) {
             accessibilityRole="text"
             style={[styles.item, { backgroundColor: theme.cardBg, borderColor: theme.border }]}
           >
-            <View style={[styles.icon, { backgroundColor: tint }]}>
-              <Text style={[styles.iconGlyph, { color: theme.onAccentText }]}>{insight.icon}</Text>
-            </View>
+            <FontAwesome6 name={insight.icon} size={14} color={tint} style={styles.icon} />
             <Text style={[styles.text, { color: theme.textSecondary }]}>
               {insight.parts.map((part, index) => (
                 <Text
@@ -62,6 +61,9 @@ const styles = StyleSheet.create({
   item: {
     flexGrow: 1,
     flexBasis: 380,
+    // Sem isto a base de 380 vaza da tela do celular, que tem menos que isso.
+    flexShrink: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -70,8 +72,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
   },
-  icon: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  iconGlyph: { fontSize: 11, fontWeight: '700', lineHeight: 14 },
+  icon: { width: 18, textAlign: 'center' },
   text: { flex: 1, fontSize: 13, lineHeight: 19 },
   strong: { fontWeight: '700' },
 })

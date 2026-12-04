@@ -72,8 +72,11 @@ export default function TicketCard({ ticket, onPress, showClient = true, style }
           {ticket.activityCount > 0 &&
             ` · ${ticket.activityCount} ${ticket.activityCount === 1 ? 'atividade' : 'atividades'}`}
         </Text>
-        <Text style={[styles.footerItem, { color: theme.muted }]}>
-          Horas {formatHours(ticket.totalHours)}
+        <Text
+          accessibilityLabel={`${formatHours(ticket.totalHours)} trabalhadas`}
+          style={[styles.footerItem, styles.hours, { color: theme.textSecondary }]}
+        >
+          {formatHours(ticket.totalHours)}
         </Text>
       </View>
     </Pressable>
@@ -83,6 +86,7 @@ export default function TicketCard({ ticket, onPress, showClient = true, style }
 const styles = StyleSheet.create({
   card: { gap: 8, padding: 14, borderWidth: 1, borderRadius: 12 },
   pressed: { opacity: 0.85 },
+  hours: { fontWeight: '600', fontVariant: ['tabular-nums'] },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   id: { fontSize: 12, fontWeight: '700' },
   title: { fontSize: 15, fontWeight: '600', lineHeight: 20 },

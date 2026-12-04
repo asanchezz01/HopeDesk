@@ -14,7 +14,7 @@
 // só, completa nas duas larguras — ver `nav-items.ts`.
 import { usePathname } from 'expo-router'
 import React, { useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import CompanyLogo from '../components/CompanyLogo'
@@ -118,12 +118,14 @@ export default function AppShell({
             ]}
           >
             {user && <AppMenuTrigger onPress={() => setMenuOpen(true)} />}
-            <CompanyLogo size={30} imageWidth={96} src={logoUrl} />
-            {headerTitle !== '' && (
-              <Text numberOfLines={1} style={[styles.topBrand, { color: theme.textPrimary }]}>
-                {headerTitle}
-              </Text>
-            )}
+            <CompanyLogo
+              size={30}
+              imageWidth={96}
+              src={logoUrl}
+              align="left"
+              title={headerTitle}
+              titleStyle={[styles.topBrand, { color: theme.textPrimary }]}
+            />
           </View>
         )}
 

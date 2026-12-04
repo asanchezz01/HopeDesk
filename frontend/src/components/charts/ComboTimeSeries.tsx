@@ -223,7 +223,7 @@ export default function ComboTimeSeries({
               <Path
                 d={closeAreaPath(linePath, linePoints, baseline)}
                 fill={`url(#${gradientId})`}
-                translateX={LEFT_AXIS}
+                transform={`translate(${LEFT_AXIS} 0)`}
               />
               <Path
                 d={linePath}
@@ -232,7 +232,7 @@ export default function ComboTimeSeries({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 fill="none"
-                translateX={LEFT_AXIS}
+                transform={`translate(${LEFT_AXIS} 0)`}
               />
 
               {/* Cursor: o leitor mira numa data, não numa marca de 2px. */}

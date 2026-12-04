@@ -7,7 +7,7 @@
 // outro.
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
-import { Modal, Pressable, StyleSheet } from 'react-native'
+import { Modal, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { ApiUser } from '../api/client'
@@ -35,14 +35,17 @@ export default function AppMenu({ open, onOpenChange, user, onSignOut }: AppMenu
       onRequestClose={() => onOpenChange(false)}
     >
       {/* O fundo fecha ao toque: no celular é o gesto esperado, e sem ele o
-          menu vira uma armadilha em tela cheia. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Fechar menu"
-        style={styles.backdrop}
-        onPress={() => onOpenChange(false)}
-      >
+          menu vira uma armadilha em tela cheia. Ele é IRMÃO do painel, e não
+          pai: um botão envolvendo a navegação inteira punha botão dentro de
+          botão no HTML. */}
+      <View style={styles.root}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fechar menu"
+          style={[StyleSheet.absoluteFill, styles.backdrop]}
+          onPress={() => onOpenChange(false)}
+        />
+        <View
           accessibilityRole="menu"
           style={[
             styles.panel,
@@ -53,8 +56,6 @@ export default function AppMenu({ open, onOpenChange, user, onSignOut }: AppMenu
               paddingBottom: insets.bottom,
             },
           ]}
-          // Impede que o toque dentro do painel chegue ao fundo e o feche.
-          onPress={(event) => event.stopPropagation()}
         >
           <SidebarNav
             user={user}
@@ -62,8 +63,8 @@ export default function AppMenu({ open, onOpenChange, user, onSignOut }: AppMenu
             onNavigate={() => onOpenChange(false)}
             onClose={() => onOpenChange(false)}
           />
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   )
 }
@@ -87,7 +88,8 @@ export function AppMenuTrigger({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   // `slate-900/50` do padrão: a página continua legível atrás da gaveta, o que
   // ajuda a lembrar de onde se veio.
-  backdrop: { flex: 1, backgroundColor: 'rgba(12,25,42,0.5)', flexDirection: 'row' },
+  root: { flex: 1, flexDirection: 'row' },
+  backdrop: { backgroundColor: 'rgba(12,25,42,0.5)' },
   panel: {
     width: SIDEBAR_WIDTH,
     maxWidth: '85%',

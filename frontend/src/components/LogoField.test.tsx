@@ -44,7 +44,7 @@ describe('LogoField', () => {
   })
 
   describe('com logo já definida', () => {
-    it('exibe a prévia e, com `onRemove`, o botão "Tirar logo"', () => {
+    it('exibe a prévia e, com `onRemove`, o botão "Remover"', () => {
       const onRemove = jest.fn()
       renderWithTheme(
         <LogoField
@@ -58,16 +58,16 @@ describe('LogoField', () => {
       expect(screen.queryByLabelText('Sem logo')).toBeNull()
       expect(screen.getAllByLabelText('Logo da empresa').length).toBeGreaterThanOrEqual(1)
       expect(screen.getByRole('button', { name: 'Remover logo da empresa' })).toBeTruthy()
-      expect(screen.getByText('Tirar logo')).toBeTruthy()
+      expect(screen.getByText('Remover')).toBeTruthy()
     })
 
-    it('não mostra "Tirar logo" quando não há `onRemove`', () => {
+    it('não mostra "Remover" quando não há `onRemove`', () => {
       renderWithTheme(<LogoField currentUrl="https://exemplo.com/logo.png" onUpload={jest.fn()} />)
 
       expect(screen.queryByRole('button', { name: 'Remover logo da empresa' })).toBeNull()
     })
 
-    it('dispara `onRemove` ao tocar em "Tirar logo"', () => {
+    it('dispara `onRemove` ao tocar em "Remover"', () => {
       const onRemove = jest.fn()
       renderWithTheme(<LogoField currentUrl="https://exemplo.com/logo.png" onRemove={onRemove} />)
 

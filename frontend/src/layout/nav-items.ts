@@ -53,7 +53,7 @@ export function menuSectionsFor(user: ApiUser | null): MenuSection[] {
     {
       title: null,
       items: [
-        { href: '/analytics', label: 'Painel de Indicadores', icon: 'gauge' },
+        { href: '/analytics', label: 'Painel de indicadores', icon: 'gauge' },
         { href: '/', label: 'Chamados', icon: 'ticket' },
         { href: '/reports', label: 'Relatórios', icon: 'file-lines' },
       ],
@@ -61,15 +61,6 @@ export function menuSectionsFor(user: ApiUser | null): MenuSection[] {
     {
       title: 'Administração',
       items: [
-        // A visão geral descreve o que cada área faz — quem administra de vez
-        // em quando chega por aqui. Sem este item ela ficaria órfã: a rota
-        // existe e nenhum caminho leva até ela.
-        {
-          href: '/admin',
-          label: 'Administração',
-          icon: 'screwdriver-wrench',
-          visible: isTechnician || isSuperuser,
-        },
         {
           href: '/admin/companies',
           label: 'Empresas',

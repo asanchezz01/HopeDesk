@@ -131,12 +131,16 @@ export default function AdminUsers() {
               }}
             />
           </View>
-          <Button
-            title={showForm ? 'Fechar' : 'Novo usuário'}
-            variant={showForm ? 'secondary' : 'primary'}
-            icon={showForm ? 'xmark' : 'user-plus'}
-            onPress={() => setShowForm((open) => !open)}
-          />
+          {/* Na base do campo e à direita: alinhado ao Select, e não ao rótulo
+              dele, e no canto onde a retaguarda põe a ação principal. */}
+          <View style={styles.headerAction}>
+            <Button
+              title={showForm ? 'Fechar' : 'Novo usuário'}
+              variant={showForm ? 'secondary' : 'primary'}
+              icon={showForm ? 'xmark' : 'user-plus'}
+              onPress={() => setShowForm((open) => !open)}
+            />
+          </View>
         </View>
 
         {showForm && (
@@ -354,7 +358,9 @@ export default function AdminUsers() {
 }
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' },
+  headerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' },
+  // Os 16px compensam a margem que o próprio Select traz embaixo.
+  headerAction: { marginBottom: 16, marginLeft: 'auto' },
   // Um seletor de três opções não fica melhor com 880px; o teto o mantém do
   // tamanho do conteúdo e deixa o botão perto dele.
   filterField: { flexGrow: 1, flexBasis: 180, maxWidth: 320 },

@@ -1,5 +1,13 @@
 import { useEffect, useState, createElement } from 'react'
-import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 
 import { useTheme } from '../theme/ThemeContext'
 import { Radius } from '../theme/tokens'
@@ -17,6 +25,14 @@ interface CompanyLogoProps {
    */
   variant?: 'logo' | 'initials'
   style?: StyleProp<ViewStyle>
+  /**
+   * Nome da marca ao lado do monograma. Só aparece quando NÃO há imagem: a logo
+   * já traz o nome desenhado, e repeti-lo em texto ao lado é ruído.
+   */
+  title?: string
+  titleStyle?: StyleProp<TextStyle>
+  /** Onde a imagem encosta dentro da caixa. `left` quando há texto alinhado embaixo. */
+  align?: 'left' | 'center'
 }
 
 /**
@@ -32,6 +48,9 @@ export default function CompanyLogo({
   imageWidth = size,
   variant = 'logo',
   style,
+  title,
+  titleStyle,
+  align = 'center',
 }: CompanyLogoProps) {
   const theme = useTheme()
   const [failed, setFailed] = useState(false)
@@ -44,7 +63,7 @@ export default function CompanyLogo({
 
   const canShowImage = variant === 'logo' && Boolean(src) && !failed && Platform.OS === 'web'
 
-  return (
+  const mark = (
     <View
       accessibilityLabel={
         canShowImage ? 'Logo da empresa' : variant === 'initials' ? '' : 'Marca Hope Desk'
@@ -90,9 +109,20 @@ export default function CompanyLogo({
             width: '100%',
             height: '100%',
             objectFit: 'contain',
+            objectPosition: align === 'left' ? 'left center' : 'center',
           },
         })}
     </View>
+  )
+
+  if (canShowImage || !title) return mark
+  return (
+    <>
+      {mark}
+      <Text numberOfLines={1} style={titleStyle}>
+        {title}
+      </Text>
+    </>
   )
 }
 

@@ -150,7 +150,7 @@ describe('AppShell', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Abrir menu de navegação' }))
 
-    expect(screen.getByText('Painel de Indicadores')).toBeTruthy()
+    expect(screen.getByText('Painel de indicadores')).toBeTruthy()
     expect(screen.getByText('Trocar senha')).toBeTruthy()
 
     // "Sair" mora no rodapé da navegação, junto de quem está logado —
