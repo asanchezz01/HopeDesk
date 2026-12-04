@@ -201,6 +201,20 @@ describe('Isolamento entre empresas', () => {
       .expect(400);
   });
 
+  it('relatórios sem empresa ativa respondem 400 e não derrubam a API', async () => {
+    // Cabeçalho vazio = técnico sem empresa escolhida (o harness só preenche
+    // quando o cabeçalho falta).
+    for (const path of ['/reports/activities', '/reports/services']) {
+      await request(app.getHttpServer())
+        .get(`${API}${path}`)
+        .set('Authorization', `Bearer ${technicianToken}`)
+        .set('X-Company-Id', '')
+        .expect(400);
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    await get('/tickets?status=all', technicianToken, A).expect(200);
+  });
+
   it('conflito de horário do técnico vale entre empresas', async () => {
     // Na empresa A ele já trabalhou 10/03 08:00–10:00.
     const response = await request(app.getHttpServer())

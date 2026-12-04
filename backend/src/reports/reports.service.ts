@@ -129,13 +129,16 @@ export class ReportsService {
   ): Promise<ActivityReport> {
     const { periodStart, periodEnd } = this.resolveDatePeriod(startRaw, endRaw);
 
+    // Antes do Promise.all: se `ticketScope` lançasse ao montar o 2º item, a
+    // promessa do 1º ficaria rejeitada sem dono e derrubaria o processo.
+    const scope = ticketScope(user);
     const [settings, activities] = await Promise.all([
       this.loadActivityReportSettings(user),
       this.prisma.activity.findMany({
         where: {
           endedAt: { gt: periodStart },
           startedAt: { lt: periodEnd },
-          ticket: ticketScope(user),
+          ticket: scope,
         },
         orderBy: [{ ticketId: 'asc' }, { startedAt: 'asc' }],
         include: {
@@ -267,13 +270,14 @@ export class ReportsService {
     // `period_end_display = period_end - 1s` do legado.
     const periodEndDisplay = new Date(periodEnd.getTime() - 1000);
 
+    const scope = ticketScope(user);
     const [company, activities] = await Promise.all([
       this.loadCompanyHeader(user),
       this.prisma.activity.findMany({
         where: {
           endedAt: { gt: periodStart },
           startedAt: { lt: periodEnd },
-          ticket: ticketScope(user),
+          ticket: scope,
         },
         orderBy: { endedAt: 'desc' },
         include: {
